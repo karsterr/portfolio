@@ -1,193 +1,128 @@
-# Efe Can Kara — geliştirici portföyü
+# Portfolio — Efe Can Kara
 
-Astro, TypeScript ve Tailwind ile Türkçe/İngilizce statik portföy. Projeler, yazılar, rehberler ve deneyim için liste/detay sayfaları; Keystatic ile ayrı içerik paneli bulunur.
+A bilingual (**TR / EN**) static developer portfolio built with **Astro**, **TypeScript**, and **Tailwind CSS**, paired with an isolated **Keystatic** admin panel for structured content management and a hardened **Docker Compose + Caddy** deployment setup.
 
-Ana site varsayılan karanlık tema kullanır. Charcoal zemin, Star Dust metinler, Foggy detaylar ve ölçülü Japanese Indigo / Steel Teal vurguları açık temada da aynı paleti izler. Sağ üstteki güneş/ay düğmesiyle açık temaya geçebilirsiniz; seçim tarayıcıda saklanır. Yanındaki duraklat düğmesi sürekli animasyonları ve yumuşatılmış kaydırmayı kapatır. Sisteminizde “hareketi azalt” açıksa buna otomatik uyulur. Dokunmatik kaydırma doğal kalır.
+## Overview
 
-Kök adres ilk girişte birincil tarayıcı dili Türkçeyse `/tr/`, diğer dillerde `/en/` açar; dil seçim ekranı yoktur. Üst menüden elle seçilen dil sonraki kök ziyaretlerinde korunur. Paylaşılan `/tr/…` ve `/en/…` bağlantıları kendi dilinde açılır. JavaScript kapalıysa kök sayfa İngilizce içerik sunar; menüden Türkçeye geçilebilir.
+This repository separates the **public static site** from the **editorial admin target** so visitors only ever receive prebuilt static HTML, CSS, and minimal client-side JavaScript—with no CMS routes, runtime secrets, or database in the public request path.
 
-Özgün logolar `src/assets/brand/originals/` altında korunur. Temaya uyumlu SVG uyarlamaları başlık, giriş animasyonu, altbilgi ve favicon için kullanılır; banner optimize WebP paylaşım görseline dönüşür. İnceleme için verilen `referans.png`, `design/references/` altında tutulur; Git, Docker ve yayın çıktısından dışlanır.
+Key capabilities implemented in the codebase:
+- **Bilingual static publishing (`/tr/`, `/en/`):** Locale negotiation at `/` based on browser preference (with English HTML fallback when JavaScript is disabled) and explicit locale switching.
+- **Content collections:** `projects`, `posts`, `guides`, and `experience`, validated via strict **Zod 4** schemas (`src/shared/content.ts`) and restricted **Markdoc** parsing (`scripts/content-pipeline.ts`).
+- **Publishing boundary & leak checks:** Only `published` entries with non-future dates (and `publicationApproved: true` for `babintech` entries) and their referenced raster media enter `.generated/`. Images are re-encoded with `sharp` (EXIF stripped). `scripts/check-public.ts` validates the final `dist/public` output against forbidden files, sentinel leaks, inline scripts, and gzip budgets (≤40 KiB JS, ≤30 KiB CSS).
+- **Isolated admin target:** Keystatic runs via a separate Astro config (`astro.admin.config.mjs`) and Node standalone adapter (`@astrojs/node`), restricted to `local` storage in development and GitHub mode in production (returning `503` with `no-store`/`noindex` when production secrets are unconfigured).
+- **Accessible UI & theme controls:** Dark/light theme toggle, motion pause toggle respecting `prefers-reduced-motion`, Astro View Transitions (`ClientRouter`), Lenis smooth scrolling on desktop, and Playwright + `axe-core` browser tests.
+- **Self-hosted container runtime:** Non-root, read-only **Caddy** container for static delivery with strict CSP headers (`ops/Caddyfile`, `ops/Dockerfile.web`) and an opt-in `admin` Compose profile (`ops/Dockerfile.admin`).
 
-Arka plandaki dalgalar, kaydırmayla açılan içerikler ve sayfa geçişleri küçük bir istemci katmanıyla çalışır. İlk sekme girişinde kısa bir karşılama animasyonu vardır; sonraki sayfa geçişlerinde tekrar oynatılmaz. JavaScript kapalıyken içerik ve gezinme çalışır, hareketli arka plan sabit kalır. Public çalışma zamanı hâlâ yalnızca statik dosyalar sunar.
+## Tech Stack
 
-Ana sayfanın akışı giriş → fotoğraflı Hakkımda → projeler → yazılar → iletişim şeklindedir. Profil, eğitim ve deneyimler kullanıcının sağladığı TR/EN CV'lerinden derlendi. Upwork'te freelance çalışma durumu, 16 Kasım 2026 başlangıcı ve verilen profil bağlantısıyla eklendi. Proje/yazı/rehber örnekleri sentetiktir.
+| Layer | Technologies |
+|---|---|
+| **Framework & Language** | Astro `7.4.12`, TypeScript `6.0.3`, React `19.3.1` (admin target only) |
+| **Styling & Motion** | Tailwind CSS `4.3.5` (`@tailwindcss/vite`), Lenis `1.3.27` |
+| **CMS & Validation** | Keystatic (`@keystatic/core` `0.6.9`, `@keystatic/astro` `6.0.0`), Markdoc `0.5.13`, Zod `4.6.7`, YAML `2.9.1`, Sharp `0.35.5` |
+| **Testing & Quality** | Node built-in test runner (`node --test`), `@astrojs/check`, Playwright `1.65.1`, `@axe-core/playwright` `4.14.0` |
+| **Runtime & Operations** | Node.js `>=24.22.3 <25` (`.node-version`), Docker Compose, Caddy `2.11.9-alpine`, `node:24.22.3-bookworm-slim` |
 
-**Mevcut teslim yerel kullanıma hazırdır.** GitHub hesabı/deposu oluşturulmadı; Raspberry Pi'ye bağlanılmadı ve public yayın yapılmadı. Üretim GitHub girişi, gerçek ARM64 çalışması ve dış HTTPS erişimi ayrıca doğrulanacaktır. Test kanıtları ve açık işler: [uygulama durumu](docs/IMPLEMENTATION.md).
+## Project Structure
 
-## Yerelde çalıştırma
-
-Proje **Node 24.22.3 veya daha yeni 24.x** ve npm ≥10 kullanır. `.node-version` sürümü belirtir. npm komutları önce aktif Node'u kontrol eder; uyumsuzsa `mise` ile kurulmuş proje sürümünü kullanır ve alt süreçlerin PATH'ini buna göre ayarlar. Global Node sürümü değiştirilmez. Bu makinede Node 24.22.3 kalıcı mise kullanıcı dizinine kuruldu; `/tmp` altındaki ilk deneme kurulumuna bağımlılık kalmadı.
-
-Yeni checkout'ta:
-
-```sh
-mise install node@24.22.3
-mise exec node@24.22.3 -- npm ci
-npm run runtime:version
-cp .env.example .env
-npm run setup:example
-npm run dev
+```text
+portfolio/
+├── astro.config.mjs           # Public static Astro configuration (dist/public)
+├── astro.admin.config.mjs     # Isolated Keystatic Node SSR configuration (dist/admin)
+├── keystatic.config.ts        # Keystatic collections & site settings schema
+├── compose.yaml               # Hardened Docker Compose services (web + optional admin profile)
+├── .env.example               # Environment variables template
+├── ops/
+│   ├── Caddyfile              # Static server config, security headers/CSP, /healthz endpoint
+│   ├── Dockerfile.web         # Non-root Caddy image (digest-pinned)
+│   └── Dockerfile.admin       # Multi-stage Node 24 admin image (digest-pinned)
+├── src/
+│   ├── site/                  # Public static pages, layouts, components, styles, client scripts
+│   ├── admin/                 # Keystatic pages, API routes, production guard middleware
+│   ├── shared/                # Shared Zod schemas and locale/path helpers (content.ts)
+│   └── assets/                # Brand SVG/originals and portrait asset
+├── scripts/                   # Runtime resolver, content pipeline, brand prep, leak checker, archiver
+├── examples/content/          # Synthetic starter content & settings for local seeding/tests
+├── tests/                     # Unit/pipeline tests (*.test.ts) & Playwright E2E suite (tests/browser/)
+└── docs/                      # Architecture, roadmap, and local implementation records (TR)
 ```
 
-Site: **http://127.0.0.1:4321/**, Türkçe `/tr/`, İngilizce `/en/`.
+## Local Development
 
-Zaten uygun Node 24 sürümü etkinse `mise` gerekmez; doğrudan `npm ci` kullanabilirsiniz. Node 22 etkin kalıyorsa kurulum için `mise exec … -- npm ci`, günlük çalışma için normal `npm run dev` / `npm run dev:admin` yeterlidir. Komutlar ağdan otomatik runtime indirmez; gerekli sürüm bulunamazsa açık bir kurulum mesajı verir. `node --version` sistem sürümünü, `npm run runtime:version` projenin kullandığı sürümü gösterir.
+### Prerequisites
+- **Node.js `>=24.22.3 <25`** and **npm `>=10`** (enforced via `.npmrc` `engine-strict=true` and `scripts/runtime.mjs`).
+- If your system Node is older, `scripts/runtime.mjs` automatically looks up `node@24.22.3` via `mise` when installed:
+  ```bash
+  mise install node@24.22.3
+  mise exec node@24.22.3 -- npm ci
+  ```
+- Otherwise, with a compatible Node 24 already active:
+  ```bash
+  npm ci
+  ```
 
-Bu çalışma dizininde `.env` ve `.local/content` zaten hazırlandı; tekrar kopyalamayın. `setup:example` mevcut içerik üzerine yazmaz. Site ve panel ayrı terminallerde ön planda çalışır; ilgili terminalde `Ctrl-C` ile kapatın. İki hedefin aynı Astro proje kilidine takılmaması ve otomatik arka plan süreci oluşturmaması için geliştirme komutları `--ignore-lock` kullanır.
+### Initial Setup
+```bash
+npm run runtime:version        # Verify active/resolved Node 24 runtime
+cp .env.example .env           # Create local environment file (gitignored)
+npm run setup:example          # Seed .local/content from examples/content (does not overwrite)
+```
 
-İkinci terminalde paneli açın:
+### Run Locally
+```bash
+# Terminal 1 — Public static dev server (http://127.0.0.1:4321/, /tr/, /en/)
+npm run dev
 
-```sh
+# Terminal 2 — Local Keystatic admin panel (http://127.0.0.1:4322/keystatic/)
 npm run dev:admin
 ```
 
-Panel: **http://127.0.0.1:4322/keystatic/**. `.env` içindeki `PUBLIC_CMS_STORAGE=local` yalnızca geliştirmede etkilidir. Yerel panel kimlik doğrulaması içermez; yalnızca loopback'te dinler ve internete açılmaz. Astro dev/preview üretim sunucusu olarak kullanılmaz.
+> **Note:** Local `.local/content` is gitignored and `PUBLIC_CMS_STORAGE=local` is active only in `DEV` mode. Saving in Keystatic does not automatically rebuild the public output; run `npm run build` to regenerate `dist/public`.
 
-## İçerik düzenleme
+## Build, Verification & Packaging Commands
 
-Site ayarlarında **Ayrıntılı profil alanını göster** seçeneği konum, kişisel not, eğitim, yetkinlik grupları, diller, e-posta, freelance durumu ve Upwork bağlantısını açar. Hakkında metninde boş satırla ayrılan paragraflar desteklenir. Deneyim kayıtları **Sıralama** alanına göre küçük değer önce gelecek biçimde listelenir; dönem metni CV'deki yıl/ay hassasiyetinde korunur.
+All scripts below are defined in `package.json`:
 
-İletişim alanı e-posta ve profil bağlantıları sunar. Mesaj depolayan bir form veya yeni backend servisi eklenmedi. E-posta bağlantısı ziyaretçinin posta uygulamasını açar. Özgün CV dosyaları `design/references/cv/` altında tutulur ve yayımlanmaz; fotoğraf `src/assets/profile/` altında saklanır, build sırasında WebP'ye dönüştürülür.
-
-- Panel koleksiyonlarından proje, yazı, rehber veya deneyim kaydı oluşturun. Site ayarlarından biyografi, unvan, giriş, sosyal bağlantılar ve featured proje kimliklerini düzenleyin.
-- Her dil için ayrı kayıt kullanın: örneğin `proje-tr` ve `proje-en`. İki kaydın `translationGroupId` değeri aynı olsun. URL kısa adları küçük ASCII harf, rakam ve tire içerir.
-- `draft` kayıtlar panelde görünür; public çıktıya girmez. Yayımlamak için `published` ve bugün veya geçmişte bir yayın tarihi seçin. Babintech kayıtlarında ayrıca yayın izni işaretlenmelidir.
-- Featured kimlikler yayımlanmış proje kayıtlarına ait olmalıdır. Bir projeyi taslağa alırken featured listesini de güncelleyin.
-- Kaydetme public siteyi otomatik yayımlamaz. İçeriği kaydettikten sonra statik çıktıyı yeniden üretin:
-
-```sh
-npm run build
-npm run preview
+```bash
+npm run prepare:content        # Validate .local/content (or CONTENT_DIR) and stage .generated/
+npm run build                  # Prepare content, build static site (dist/public), run leak/budget check
+npm run build:admin            # Build isolated Keystatic admin server (dist/admin)
+npm run preview                # Preview dist/public locally on http://127.0.0.1:4321/
+npm run start:admin            # Start production admin server (requires GitHub/Keystatic secrets)
+npm run check                  # Run Astro + TypeScript checks for both public and admin targets
+npm run test                   # Run unit tests (content pipeline, brand, profile schema, runtime)
+npm run verify                 # Full pipeline: test + check + build + build:admin + admin 503 smoke test
+npm run test:browser           # Run Playwright E2E & axe-core accessibility tests (requires Chromium)
+npm run archive                # Package dist/public and Docker runtime into tar.gz + .sha256 archives
 ```
 
-Önizleme varsayılanı http://127.0.0.1:4321/ adresidir. Panel ve public önizleme birbirinden bağımsızdır. Önizlemeyi durdurmadan aynı portta `dev` başlatmayın.
-
-Gerçek çalışma içeriği `.local/content` altında ve Git dışındadır. `examples/content` yalnızca başlangıç/test örnekleridir; panel bu örnek dosyalarını değiştirmez. `.local` dizinini ve `.env` dosyasını yedeklerken sırları ayrı şifreli saklayın. Deneyim kayıtları sağlanan CV’lerden, freelance başlangıcı kullanıcı beyanından derlendi. Bu içerik kişisel meslek geçmişidir; Babintech projelerine ilişkin yayın izni ayrıca değerlendirilir.
-
-## Doğrulama
-
-```sh
-npm run verify
+To build with canonical URLs, `hreflang`, sitemap, and bilingual RSS feeds enabled, pass `SITE_URL`:
+```bash
+SITE_URL=https://your-domain.example npm run build
 ```
+*(Builds without `SITE_URL` intentionally emit `noindex, nofollow` and disallow crawling in `robots.txt`.)*
 
-İçerik testleri, her iki hedefin tip kontrolü ve derlemesi, public çıktı sızıntı kontrolü ve sırlar olmadan üretim admin'inin 503 dönmesi test edilir. Smoke testi kısa süreli loopback portu açar.
+## Docker / Self-Hosting
 
-Tarayıcı testleri için bir kez Chromium kurun veya mevcut Chromium yolunu belirtin:
+The public site requires only the static output and the Caddy service defined in `compose.yaml`:
 
-```sh
-npx playwright install chromium
-npm run test:browser
-```
-
-Fedora'daki mevcut tarayıcıyı kullanmak için:
-
-```sh
-PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium-browser npm run test:browser
-```
-
-Testler varsayılan olarak Astro önizlemesini açar. Gerçek Caddy/CSP sunumunu da test etmek için çalışan yerel sunucu adresini `PORTFOLIO_BASE_URL=http://127.0.0.1:4180` ile verebilirsiniz. Bu adres geliştirme sırasında kullanılan isteğe bağlı bir test hedefidir; public dağıtım değildir.
-
-Tarayıcı testleri sentetik `private-draft-tr` örneğini düzenler ve orijinalini geri yükler; bu örneği kendi yazınızla değiştirdiyseniz aynı test paketini kişisel içeriğiniz üzerinde çalıştırmayın. Public ve yerel panel sunucuları otomatik başlatılır; hazır sunucular varsa yeniden kullanılır. Görüntüler ve hata trace'leri `test-results/` altında Git dışında kalır.
-
-## Public siteyi Pi'ye elle taşıma
-
-Public çalışma zamanında Node, npm veya CMS gerekmez; Pi yalnızca Caddy ve statik dosyaları çalıştırır. Derlemeyi geliştirme makinesinde yapın. Aşağıdaki alan adı/IP/SSH değerleri örnektir; kendi değerlerinizle değiştirin.
-
-Alan adı hazırsa, **derlemeden önce** `SITE_URL` verin:
-
-```sh
-SITE_URL=https://portfolio.example.com npm run build
-npm run archive
-```
-
-Alan adı henüz yoksa `npm run build` kullanın. URL'siz çıktı bilerek `noindex` ve `robots.txt` engeli taşır; canonical ve RSS için hayali alan adı üretilmez. Gerçek alan adı seçildiğinde yeniden derleyin. Alan adıyla build, iki dilde RSS ve canonical/hreflang üretir.
-
-`dist/portfolio-public.tar.gz`, `dist/portfolio-runtime.tar.gz` ve iki `.sha256` dosyasını kendi SSH bağlantınızla Pi'deki ayrı uygulama dizinine taşıyın. Pakete `.local`, `.env`, taslaklar, kaynak içerik veya `node_modules` konmaz. Checksum bütünlüğü denetler; aktarımı güvenilir SSH bağlantınızla yapın.
-
-Pi'de Docker Engine ve Compose eklentisi hazır olmalıdır. Pi'deki uygulama dizininde:
-
-```sh
-sha256sum -c portfolio-public.tar.gz.sha256
-sha256sum -c portfolio-runtime.tar.gz.sha256
-tar -xzf portfolio-runtime.tar.gz
-mkdir -p releases/first/public
-tar -xzf portfolio-public.tar.gz -C releases/first/public
-cp .env.example .env
-```
-
-`.env` dosyasında yerel deneme için:
-
-```dotenv
-PUBLIC_DIR=./releases/first/public
-WEB_BIND_IP=127.0.0.1
-WEB_HTTP_PORT=8080
-WEB_HTTPS_PORT=8443
-SITE_ADDRESS=:8080
-```
-
-Ardından:
-
-```sh
+```bash
 docker compose build web
 docker compose run --rm --no-deps web caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 docker compose up -d web
-docker compose ps
-curl -I http://127.0.0.1:8080/tr/
 ```
 
-Bilgisayarınızdan SSH port yönlendirmesiyle deneyebilirsiniz:
+By default, `web` binds to `127.0.0.1:8080` and serves `${PUBLIC_DIR:-./dist/public}` read-only. The `admin` service is isolated behind the `admin` Compose profile (`docker compose --profile admin ...`) and is intended only for private VPN/Tailscale access with GitHub App credentials configured.
 
-```sh
-ssh -L 8080:127.0.0.1:8080 USER@PI_HOST
-```
+## Current Status
 
-Tarayıcıda http://127.0.0.1:8080/tr/ açılır. Bu aşama yalnızca özel HTTP denemesidir.
+- **Implemented & locally verified:** Bilingual Astro static frontend, strict content/media validation pipeline, local Keystatic admin workflow, leak/budget checks, unit tests, Playwright/axe-core E2E suite, and Docker/Caddy packaging.
+- **Pending for production launch:**
+  - Populating real projects, articles, guides, and up-to-date experience entries (tracked content currently contains synthetic `examples/content/` samples only).
+  - Provisioning a custom domain (`SITE_URL`) and live public HTTPS deployment (e.g., Raspberry Pi 5 ARM64 verification).
+  - Setting up the private GitHub content repository, Keystatic GitHub App OAuth flow, and automated CI/CD workflows (`.github/workflows/`).
 
-### Gerçek alan adıyla HTTPS
+## License
 
-Yönlendirilebilir IP/port erişimi varsa DNS A/AAAA kayıtlarını ve router/firewall'u hazırlayın. Pi `.env` örneği:
-
-```dotenv
-SITE_ADDRESS=portfolio.example.com
-WEB_BIND_IP=192.168.1.50
-WEB_HTTP_PORT=80
-WEB_HTTPS_PORT=443
-PUBLIC_DIR=./releases/first/public
-```
-
-`WEB_BIND_IP`, Pi'nin fiziksel LAN adresidir; örneği aynen kullanmayın. Router TCP 80/443'ü Pi'ye yönlendirir. Caddy konteyner içinde 8080/8443 kullanır; Compose dış portlara eşler. Bu, root ve ek capability gerektirmeden ACME/HTTPS sağlar. [Caddy dahili port ayarları](https://caddyserver.com/docs/caddyfile/options#http-port)
-
-```sh
-docker compose up -d --force-recreate web
-docker compose logs --tail=100 web
-curl -I https://portfolio.example.com/tr/
-```
-
-IPv4/IPv6 üzerinden dış ağdan HTTPS, sertifika ve 404 davranışını siz test edin. CGNAT varsa bu doğrudan yol yeterli değildir; tünel sağlayıcısı henüz seçilmedi veya kurulmadı. HSTS preload uygulanmadı. Fedora/SELinux üzerinde bind mount erişimi engellenirse yalnızca public release klasörünü uygun konteyner etiketiyle kullanın; tüm checkout'a geniş etiket/izin değişikliği yapmayın.
-
-### Güncelleme ve geri dönüş
-
-Her yeni arşivi yeni bir dizine açın: örneğin `releases/second/public`. `.env` içindeki `PUBLIC_DIR` değerini bu dizine değiştirip `docker compose up -d --force-recreate web` çalıştırın. Hata varsa önceki dizine dönüp aynı komutla yeniden oluşturun. Son sağlam çıktıyı silmeyin; `.env` ve Caddy volume'larını yedekleyin. Bu teslimde manuel release seçimi var; mimarideki imzalı CI, atomik deploy ve otomatik backup işleri henüz uygulanmadı.
-
-## Üretim yönetimi — GitHub hazır olduğunda
-
-Şu an panelin **çalışan modu yerel geliştirmedir**. Üretim Node build'i, `PUBLIC_CMS_STORAGE=local` verilse bile GitHub modunu kullanır. Eksik yapılandırmada SSR rotaları 503 döner; `start:admin` eksik sırlarla başlamaz.
-
-Gelecekte özel depoda `content/` dizini, yalnızca o depoya kurulu GitHub App ve özel HTTPS callback gerekir. Build sırasında `PUBLIC_CONTENT_REPO` ve `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG`; runtime'da `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` ve en az 32 karakterli `KEYSTATIC_SECRET` verilir. Bunları Git'e veya image'a eklemeyin. Gerçek sırlarla `docker compose config` çıktısını paylaşmayın.
-
-`admin` Compose profili hazırlanmıştır; varsayılan `web` başlatma bunu açmaz. Tam kaynak checkout'u üzerinde, hesap/VPN kurulumundan sonra `docker compose --profile admin build admin` kullanılabilir. Admin portu host'ta yalnızca `127.0.0.1:4322` adresine bağlıdır; özel HTTPS için Tailscale Serve veya eşdeğer erişim gerekir. GitHub/VPN akışı gerçek hesapla henüz doğrulanmadı. [Keystatic GitHub modu](https://keystatic.com/docs/github-mode)
-
-GitHub proje metadata senkronizasyonu ve LinkedIn API entegrasyonu henüz eklenmedi. LinkedIn için scraping yapılmaz. İlgili yol: [mimari](docs/ARCHITECTURE.md), [yol haritası](docs/ROADMAP.md).
-
-## Yapı ve bakım
-
-- `src/site`: statik sayfalar, bileşenler ve stiller.
-- `src/admin`: özel panel rotaları ve middleware.
-- `src/shared`: iki hedef ve pipeline'ın ortak içerik sözleşmesi.
-- `scripts`: içerik doğrulama/aktarım, build sınır kontrolü, smoke ve paketleme.
-- `.generated`: yalnızca yayımlanmış build girdisi; `.local` asıl yerel içerik.
-- `ops`, `compose.yaml`: manuel Docker çalışma zamanı.
-
-Paketler kilit dosyasıyla, Docker temel image'ları multiarch digest'leriyle sabitlenmiştir. Güncellemede bunları birlikte gözden geçirin. Keystatic'in dolaylı `minimatch` bağımlılığı, [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) nedeniyle 11.0.1'e override edildi; CMS form kaydetmesi bu sürümle test edildi. Körlemesine `npm audit fix --force` kullanmayın.
-
-Kod lisansı: [MIT](LICENSE). Gerçek profesyonel/müşteri materyali için ayrıca yayın hakkını doğrulayın.
+Code is licensed under the [MIT License](LICENSE). Verify publishing rights separately for any third-party or client materials.
