@@ -14,13 +14,14 @@ This repository builds a bilingual (**TR / EN**) static developer portfolio usin
 3. **Static output (`astro.config.mjs`):** Builds strictly static HTML/CSS/JS into `dist/public`. Keystatic and `@astrojs/node` are excluded from the public build.
 4. **Post-build audit (`scripts/check-public.ts`):** Verifies zero forbidden source/secret/draft leaks, same-origin `_astro/*.js` scripts only, and gzip budgets (`<= 40 KiB` JS, `<= 30 KiB` CSS).
 
-## Deployment (Cloudflare Pages)
+## Deployment (Cloudflare Workers Static Assets / Pages)
 
+- **Workers config:** `wrangler.jsonc` (`assets.directory = "./dist/public"`, `html_handling = "auto-trailing-slash"`, `not_found_handling = "404-page"`)
 - **Build command:** `npm run build`
-- **Build output directory:** `dist/public`
+- **Deploy command (Workers):** `npx wrangler deploy` *(or output directory `dist/public` on Pages)*
 - **Environment variables:**
   - `NODE_VERSION=24` (also pinned in `.node-version`)
-  - `SITE_URL=https://<your-project>.pages.dev` (or custom domain; leaving `SITE_URL` empty keeps the site `noindex`)
+  - `SITE_URL=https://<your-live-url>` (leaving `SITE_URL` empty keeps the site `noindex`)
 - **Security headers:** Automatically applied from `dist/public/_headers` (matching `ops/Caddyfile` CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and immutable `/_astro/*` cache headers).
 
 ## Optional Self-Hosting & Admin Target
