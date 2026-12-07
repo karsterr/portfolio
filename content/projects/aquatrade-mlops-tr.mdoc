@@ -5,9 +5,9 @@ slug: aquatrade-mlops
 locale: tr
 translationGroupId: aquatrade-mlops
 title: "aquatrade-mlops — Su Ürünleri Ticaret ETL ve Özyinelemeli Tahmin"
-summary: "DuckDB tabanlı aylık su ürünleri ticaret ETL'i, veri sızıntısız özyinelemeli zaman serisi tahmin hattı, 7 model karşılaştırması ve 57 otomatik pytest testi."
+summary: "DuckDB tabanlı aylık su ürünleri ticaret ETL'i, veri sızıntısız özyinelemeli zaman serisi tahmin hattı, 7 model karşılaştırması ve 66 otomatik pytest testi."
 status: published
-publishedAt: "2026-12-05"
+publishedAt: "2026-12-07"
 origin: personal
 publicationApproved: false
 technologies:
@@ -29,7 +29,7 @@ Aylık ticaret zaman serilerinde gecikmeli (lag) özelliklerin yanlış üretilm
 - **DuckDB ETL katmanı:** Ham ticaret tablolarını temizler, şema doğrulamasından geçirir ve analitik görünümlere dönüştürür.
 - **Veri sızıntısız özyinelemeli tahmin:** Her adım yalnızca geçmişte bilinen değerleri kullanarak bir sonraki ayın özniteliklerini üretir.
 - **Model kıyaslama ve kayıt defteri:** 7 farklı model adayını ortak zaman bölünmeleri üzerinde değerlendirir ve metrikleri yerel bir model kayıt defterinde izler.
-- **Otomatik doğrulama:** Veri dönüşümleri, özellik üretimi ve tahmin uçtan uca **57 pytest testi** ve Ruff + pytest GitHub Actions CI akışıyla güvence altına alındı.
+- **Otomatik doğrulama:** Veri dönüşümleri, eksik serileri sessizce doldurmayan `skipped_incomplete` hazırlık politikası, taşınabilir model kayıt defteri ve tahmin uçtan uca **66 pytest testi** ve Ruff + pytest GitHub Actions CI akışıyla güvence altına alındı.
 
 ## Sonuç
 

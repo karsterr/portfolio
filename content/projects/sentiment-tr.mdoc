@@ -5,9 +5,9 @@ slug: turkish-university-sentiment-analysis
 locale: tr
 translationGroupId: turkish-university-sentiment-analysis
 title: "Türkçe Üniversite Duygu ve Konu Analizi Platformu"
-summary: "17.188 Türkçe sosyal medya gönderisi üzerinde dual kelime+karakter TF-IDF ile %89,56 doğruluk / 0,8900 macro F1 elde eden duygu analizi modeli ve Streamlit arayüzü."
+summary: "17.188 Türkçe gönderilik derlemde sızıntısız train/val/test ayrımı ve %100 gerçek tweet test seti üzerinde %90,20 doğruluk / 0,8629 macro F1 elde eden dual TF-IDF platformu."
 status: published
-publishedAt: "2026-11-28"
+publishedAt: "2026-12-07"
 origin: personal
 publicationApproved: false
 technologies:
@@ -16,19 +16,20 @@ technologies:
   - Dual TF-IDF
   - DuckDB
   - Streamlit
-  - NLP
+  - pytest
+  - GitHub Actions
 repositoryUrl: "https://github.com/karsterr/turkish-university-sentiment-analysis"
 ---
 ## Problem
 
-Türkçe sosyal medya metinleri sondan eklemeli dil yapısı, yazım kısaltmaları ve dengesiz sınıf dağılımı nedeniyle klasik kelime tabanlı NLP modellerini zorlar. Hedef, hızlı ve yorumlanabilir bir duygu/konu sınıflandırma hattı geliştirmekti.
+Türkçe sosyal medya metinleri sondan eklemeli dil yapısı, yazım kısaltmaları ve dengesiz sınıf dağılımı nedeniyle klasik kelime tabanlı NLP modellerini zorlar. Hedef, veri sızıntısız biçimde doğrulanmış, hızlı ve yorumlanabilir bir Türkçe duygu/konu sınıflandırma hattı geliştirmekti.
 
 ## Yaklaşım
 
-- **Dual TF-IDF öznitelik çıkarımı:** Hem kelime n-gram hem karakter n-gram temsillerini birleştirerek Türkçe ek varyasyonlarını ve yazım farklılıklarını yakaladı.
-- **Veri yönetimi ve analiz:** 17.188 Türkçe gönderilik derlem DuckDB üzerinde işlenip filtrelendi.
-- **Etkileşimli gösterge paneli:** Çok sayfalı Streamlit arayüzü ile tekil/toplu metin tahmini, konu dağılımı ve model çıktılarının görselleştirilmesi sağlandı.
+- **Dual TF-IDF & Türkçe önişleme (`src/features.py`):** Kelime ve karakter n-gram temsilleri, Türkçe uyumlu `turkish_lower()` (`İ->i`, `I->ı`) ve Unicode emoji sayımı tek ortak öznitelik modülünde toplandı.
+- **Sızıntısız değerlendirme protokolü:** Sentetik örnekler yalnızca `train` kümesinde tutulurken `val` (1.653) ve `test` (1.653) kümeleri **%100 gerçek tweetlerden** oluşturuldu; karar eşiği (`0.62`) yalnız `val` üzerinde kilitlenip dokunulmamış `test` üzerinde tek kez ölçüldü.
+- **Etkileşimli gösterge paneli & test:** Çok sayfalı Streamlit arayüzü, gerçek `.joblib` boru hattına bağlı `inference.py` CLI'ı, 20 `pytest` testi ve GitHub Actions CI eklendi.
 
 ## Sonuç
 
-Ağır transformer maliyeti olmadan CPU üzerinde hızlı çalışan, **%89,56 doğruluk** ve **0,8900 macro F1** değerlerine ulaşan pratik bir Türkçe NLP hattı geliştirildi.
+%100 gerçek tweet test setinde kural bazlı baseline'a (%82,21 / 0,7290) kıyasla **%90,20 doğruluk** ve **0,8629 macro F1** (`+0,1339` Macro F1 kazanımı) elde edildi.

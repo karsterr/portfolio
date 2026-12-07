@@ -5,9 +5,9 @@ slug: turkish-university-sentiment-analysis
 locale: en
 translationGroupId: turkish-university-sentiment-analysis
 title: "Turkish University Sentiment & Aspect Analysis"
-summary: "Turkish social-media sentiment and aspect analysis platform trained on 17,188 posts, reaching 89.56% accuracy and 0.8900 macro F1 with word+character TF-IDF and Streamlit."
+summary: "Leakage-free Turkish NLP sentiment platform achieving 90.20% accuracy and 0.8629 macro F1 on a 100% real-tweet test split (1,653 held-out tweets) with dual TF-IDF, Streamlit, and 20 pytest tests."
 status: published
-publishedAt: "2026-11-28"
+publishedAt: "2026-12-07"
 origin: personal
 publicationApproved: false
 technologies:
@@ -16,19 +16,20 @@ technologies:
   - Dual TF-IDF
   - DuckDB
   - Streamlit
-  - NLP
+  - pytest
+  - GitHub Actions
 repositoryUrl: "https://github.com/karsterr/turkish-university-sentiment-analysis"
 ---
 ## Problem
 
-Turkish social-media text combines agglutinative morphology with informal spelling and class imbalance, making plain word-level baselines brittle. The goal was an interpretable, fast CPU-friendly NLP pipeline.
+Turkish social-media text combines agglutinative morphology with informal spelling and class imbalance, making plain word-level baselines brittle. The goal was an interpretable, leakage-free CPU-friendly NLP pipeline.
 
 ## Approach
 
-- **Dual TF-IDF feature representation:** Combined word and character n-gram TF-IDF pipelines to capture Turkish suffixes and noisy spelling variations.
-- **Structured dataset handling:** Processed and queried the 17,188-post corpus with DuckDB for clean exploratory slices.
-- **Interactive dashboard:** Built a multi-page Streamlit application for real-time text scoring, aspect breakdown, and corpus inspection.
+- **Dual TF-IDF & Turkish preprocessing (`src/features.py`):** Combined word and character n-gram TF-IDF pipelines with Turkish-aware `turkish_lower()` (`İ->i`, `I->ı`) and Unicode emoji counting in a single canonical module.
+- **Leakage-free evaluation:** Confined synthetic rows strictly to `train`, built **100% real-tweet** `val` (1,653) and `test` (1,653) splits after deduplication, locked the decision threshold (`0.62`) on `val`, and evaluated once on untouched `test`.
+- **Dashboard, CLI & CI:** Wired `inference.py` and the multi-page Streamlit dashboard directly to trained `.joblib` artifacts, backed by 20 `pytest` tests and GitHub Actions CI.
 
 ## Outcome
 
-Achieved **89.56% accuracy** and **0.8900 macro F1** with lightweight inference suitable for standard CPU deployments.
+Achieved **90.20% accuracy** and **0.8629 macro F1** on untouched real tweets—a `+0.1339` macro F1 gain over the same-split rule baseline (`82.21%` / `0.7290`).
