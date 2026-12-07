@@ -5,14 +5,14 @@ slug: nuvix
 locale: tr
 translationGroupId: nuvix
 title: "nuvix — Bağımlılıksız Linux GPU Oturum Yöneticisi"
-summary: "NVIDIA Optimus dizüstüler için harici kabuk sarmalayıcısı olmadan /sys/bus/pci ve power_supply ağaçlarını okuyan, atomik POSIX yazımlı .NET NativeAOT TUI/CLI aracı."
+summary: "NVIDIA Optimus dizüstüler için harici kabuk sarmalayıcısı olmadan /sys/bus/pci ve power_supply ağaçlarını okuyan, atomik POSIX yazımlı .NET 10 NativeAOT TUI/CLI aracı."
 status: published
 publishedAt: "2026-12-05"
 origin: personal
 publicationApproved: false
 technologies:
-  - C# 12
-  - .NET NativeAOT
+  - C#
+  - .NET 10 NativeAOT
   - Linux SysFS
   - TUI / CLI
   - udev / modprobe
@@ -26,7 +26,7 @@ Hibrit GPU'lu (NVIDIA Optimus) Linux dizüstü bilgisayarlarda grafik modları a
 
 - **Doğrudan SysFS incelemesi:** Harici CLI çıktıları parse etmek yerine çekirdeğin `/sys/bus/pci` ve `power_supply` dosyalarını doğrudan okuyarak GPU durumunu ve güç profilini tespit eder.
 - **Atomik yapılandırma yazımı:** `/etc/modprobe.d` ve `udev` kurallarını geçici dosya + atomik `rename` akışıyla günceller; yarım yazılmış sistem dosyası riskini ortadan kaldırır.
-- **Tek ikili dağıtım:** C# 12 ve `.NET NativeAOT` ile derlenerek harici runtime gerektirmeyen hızlı, bağımlılıksız bir TUI/CLI ikilisi üretir.
+- **Tek ikili dağıtım:** C# ve `.NET 10 NativeAOT` ile derlenerek harici runtime gerektirmeyen hızlı, bağımlılıksız bir TUI/CLI ikilisi üretir.
 
 ## Sonuç
 

@@ -5,14 +5,14 @@ slug: nuvix
 locale: en
 translationGroupId: nuvix
 title: "nuvix — Zero-Dependency Linux GPU Session Manager"
-summary: "A standalone .NET NativeAOT TUI/CLI for NVIDIA Optimus laptops inspecting kernel /sys/bus/pci and power_supply directly with atomic POSIX config writes."
+summary: "A standalone .NET 10 NativeAOT TUI/CLI for NVIDIA Optimus laptops inspecting kernel /sys/bus/pci and power_supply directly with atomic POSIX config writes."
 status: published
 publishedAt: "2026-12-05"
 origin: personal
 publicationApproved: false
 technologies:
-  - C# 12
-  - .NET NativeAOT
+  - C#
+  - .NET 10 NativeAOT
   - Linux SysFS
   - TUI / CLI
   - udev / modprobe
@@ -26,7 +26,7 @@ Switching hybrid graphics modes on NVIDIA Optimus Linux laptops often relies on 
 
 - **Direct SysFS inspection:** Reads kernel `/sys/bus/pci` and `power_supply` interfaces directly instead of parsing external command output.
 - **Atomic POSIX writes:** Updates `modprobe.d` and `udev` configuration files via temporary file write + atomic rename to prevent partial-write corruption.
-- **Zero-dependency binary:** Compiled with C# 12 and `.NET NativeAOT` into a single fast startup binary offering both TUI and CLI workflows.
+- **Zero-dependency binary:** Compiled with C# and `.NET 10 NativeAOT` into a single fast startup binary offering both TUI and CLI workflows.
 
 ## Outcome
 
