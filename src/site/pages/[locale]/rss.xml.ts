@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import { locales, entryPath, type Locale } from '../../../shared/content';
 import { settings, text } from '../../lib/site';
 
-export const getStaticPaths = () => process.env.SITE_URL ? locales.map((locale) => ({ params: { locale } })) : [];
+export const getStaticPaths = () => (process.env.SITE_URL === '' ? [] : locales.map((locale) => ({ params: { locale } })));
 const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const GET: APIRoute = async ({ params, site }) => {
   const locale = params.locale as Locale;
