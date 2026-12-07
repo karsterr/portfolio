@@ -50,6 +50,7 @@
           "en": "ML & Data"
         },
         "skills": [
+          "TensorFlow",
           "PyTorch",
           "Scikit-learn",
           "XGBoost",

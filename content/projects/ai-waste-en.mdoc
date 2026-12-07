@@ -5,16 +5,16 @@ slug: ai-waste-classification
 locale: en
 translationGroupId: ai-waste-classification
 title: "AI Recycling Waste Classifier (Babintech)"
-summary: "Lightweight PyTorch MobileNetV2 computer-vision classifier across 6 waste categories (~93% accuracy) paired with an OpenCV and Streamlit inference interface."
+summary: "Lightweight TensorFlow/Keras MobileNetV2 computer-vision classifier across 6 waste categories (~93% accuracy) paired with a Streamlit inference interface."
 status: published
 publishedAt: "2026-11-20"
 origin: babintech
 publicationApproved: true
 technologies:
   - Python
-  - PyTorch
+  - TensorFlow
   - MobileNetV2
-  - OpenCV
+  - Pillow
   - Streamlit
   - Computer Vision
 repositoryUrl: "https://github.com/Babintech/ai-geri-donusum-siniflandirma"
@@ -25,8 +25,8 @@ Build an accessible, low-latency visual waste-sorting prototype capable of runni
 
 ## Approach
 
-- **Lightweight transfer learning:** Fine-tuned a MobileNetV2 backbone in PyTorch across 6 waste categories to balance accuracy and fast inference.
-- **Inference workflow:** Integrated OpenCV preprocessing with an interactive Streamlit interface displaying per-class confidence scores.
+- **Lightweight transfer learning:** Fine-tuned a MobileNetV2 backbone in TensorFlow/Keras across 6 waste categories to balance accuracy and fast inference.
+- **Inference workflow:** Integrated Pillow/NumPy image preprocessing with an interactive Streamlit interface displaying per-class confidence scores.
 - **Team repository standards:** Maintained under the Babintech organization with clean project structure and reproducible evaluation steps.
 
 ## Outcome

@@ -5,16 +5,16 @@ slug: ai-waste-classification
 locale: tr
 translationGroupId: ai-waste-classification
 title: "AI Geri Dönüşüm Sınıflandırma (Babintech)"
-summary: "PyTorch ve MobileNetV2 ile 6 atık kategorisinde ~%93 doğruluk elde eden bilgisayarlı görü modeli ve OpenCV + Streamlit çıkarım arayüzü."
+summary: "TensorFlow/Keras ve MobileNetV2 ile 6 atık kategorisinde ~%93 doğruluk elde eden bilgisayarlı görü modeli ve Streamlit çıkarım arayüzü."
 status: published
 publishedAt: "2026-11-20"
 origin: babintech
 publicationApproved: true
 technologies:
   - Python
-  - PyTorch
+  - TensorFlow
   - MobileNetV2
-  - OpenCV
+  - Pillow
   - Streamlit
   - Computer Vision
 repositoryUrl: "https://github.com/Babintech/ai-geri-donusum-siniflandirma"
@@ -25,8 +25,8 @@ Geri dönüşüm ayrıştırma süreçlerinde düşük donanım bütçesinde ger
 
 ## Yaklaşım
 
-- **Hafif transfer öğrenme:** PyTorch üzerinde MobileNetV2 omurgası 6 atık sınıfına uyarlanarak hem eğitim süresi hem çıkarım gecikmesi düşük tutuldu.
-- **Görüntü ön işleme ve arayüz:** OpenCV tabanlı görüntü hazırlama adımları, kullanıcıların görsel yükleyip anında sınıf olasılıklarını görebildiği Streamlit uygulamasına bağlandı.
+- **Hafif transfer öğrenme:** TensorFlow/Keras üzerinde MobileNetV2 omurgası 6 atık sınıfına uyarlanarak hem eğitim süresi hem çıkarım gecikmesi düşük tutuldu.
+- **Görüntü ön işleme ve arayüz:** Pillow ve NumPy tabanlı görüntü hazırlama adımları, kullanıcıların görsel yükleyip anında sınıf olasılıklarını görebildiği Streamlit uygulamasına bağlandı.
 - **Ekip standardı:** Proje Babintech GitHub organizasyonu altında sürdürülerek tekrarlanabilir eğitim ve değerlendirme akışıyla düzenlendi.
 
 ## Sonuç
