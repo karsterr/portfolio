@@ -1,6 +1,6 @@
 # Portfolio — Efe Can Kara
 
-**Live site:** [https://portfolio.kr-efecan.workers.dev/](https://portfolio.kr-efecan.workers.dev/)
+**Live site:** [https://efecankara.dev/](https://efecankara.dev/)
 
 A bilingual (**TR / EN**) static developer portfolio built with **Astro**, **TypeScript**, and **Tailwind CSS**, deployed on **Cloudflare Workers Static Assets**, with an optional isolated **Keystatic** admin panel and hardened **Docker Compose + Caddy** self-hosting setup.
 

@@ -9,7 +9,7 @@ export default defineConfig({
   outDir: './dist/public',
   cacheDir: './.cache/public',
   output: 'static',
-  site: process.env.SITE_URL !== undefined ? (process.env.SITE_URL || undefined) : 'https://portfolio.kr-efecan.workers.dev',
+  site: process.env.SITE_URL !== undefined ? (process.env.SITE_URL || undefined) : 'https://efecankara.dev',
   trailingSlash: 'always',
   integrations: [markdoc()],
   vite: { plugins: [tailwindcss()], build: { assetsInlineLimit: 0 } },
