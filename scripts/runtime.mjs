@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 const requiredVersion = readFileSync(new URL('../.node-version', import.meta.url), 'utf8').trim();
 
 export function supportsVersion(version, required = requiredVersion) {
-  const parse = (value) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(value)?.slice(1).map(Number);
+  const parse = (value) => {
+    const match = /^v?(\d+)(?:\.(\d+)(?:\.(\d+))?)?$/.exec(value);
+    if (!match) return undefined;
+    return [Number(match[1]), Number(match[2] ?? 0), Number(match[3] ?? 0)];
+  };
   const actual = parse(version);
   const minimum = parse(required);
   if (!actual || !minimum || actual[0] !== minimum[0]) return false;

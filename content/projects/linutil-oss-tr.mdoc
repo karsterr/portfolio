@@ -1,0 +1,29 @@
+---
+schemaVersion: 1
+id: linutil-oss-tr
+slug: chris-titus-linutil-contributions
+locale: tr
+translationGroupId: linutil-oss
+title: "Açık Kaynak Katkıları — ChrisTitusTech/linutil"
+summary: "Rust TUI ve POSIX shell tabanlı Linux sistem aracı linutil'e kabul edilen PR #1376 ve izole Fedora 45 / DNF5 konteynerinde doğrulanmış PR #1424 & #1425 katkıları."
+status: published
+publishedAt: "2026-12-07"
+origin: personal
+publicationApproved: false
+technologies:
+  - POSIX sh
+  - Fedora / DNF5
+  - Linux Systems
+  - ShellCheck
+  - Docker Sandbox Testing
+repositoryUrl: "https://github.com/ChrisTitusTech/linutil/pull/1376"
+---
+## Öne Çıkan Katkılar
+
+- **Kabul Edilen Katkı — [PR #1376](https://github.com/ChrisTitusTech/linutil/pull/1376):** Upstream `ChrisTitusTech/linutil` deposuna merge edilen sistem scripti katkısı.
+- **Açık Hata Düzeltmesi — [PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424):** Fedora 41+ / DNF5 sistemlerinde `dnf --version` çıktısının (`dnf5 version 5.x`) sayısal karşılaştırmayı çökertmesi (`integer expected`), `--overwrite` eksikliği ve `gaming-setup.sh` içindeki `config-manager setopt --repo` komutunun sessizce `/etc/dnf/dnf.conf` `[main]` bölümünü bozması düzeltildi.
+- **Açık Hata Düzeltmesi — [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425):** `configure-dnf.sh` içindeki eşleşmesiz `sed || echo` hatası ve tekrar çalıştırmada `dnf.conf` dosyasına yinelenen satır eklenmesi POSIX uyumlu idempotent yardımcı ile giderildi.
+
+## Doğrulama Yaklaşımı
+
+Tüm değişiklikler ana sistemi etkilemeden tek kullanımlık `fedora:latest` (Fedora 45, `dnf5 5.4.6.0`) konteynerinde uçtan uca test edildi; `shellcheck`, `checkbashisms`, `shfmt`, `typos` ve `nix` CI kontrollerinden sıfır uyarıyla geçti.

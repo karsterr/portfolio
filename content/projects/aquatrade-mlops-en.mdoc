@@ -1,0 +1,36 @@
+---
+schemaVersion: 1
+id: aquatrade-mlops-en
+slug: aquatrade-mlops
+locale: en
+translationGroupId: aquatrade-mlops
+title: "aquatrade-mlops — Aquaculture Trade ETL & Recursive Forecasting"
+summary: "DuckDB-backed monthly trade ETL and leakage-free recursive time-series forecasting pipeline benchmarking 7 candidate models, verified by 57 pytest tests and GitHub Actions CI."
+status: published
+publishedAt: "2026-12-05"
+origin: personal
+publicationApproved: false
+technologies:
+  - Python
+  - DuckDB
+  - Scikit-learn
+  - LightGBM
+  - XGBoost
+  - pytest
+  - GitHub Actions
+repositoryUrl: "https://github.com/karsterr/aquatrade-mlops"
+---
+## Problem
+
+In monthly trade forecasting, naive lag-feature generation easily leaks future targets and inflates offline scores. The goal was an end-to-end ETL and forecasting pipeline with strict temporal discipline.
+
+## Approach
+
+- **DuckDB ETL layer:** Cleans and validates raw monthly trade tables into reproducible analytical views.
+- **Leakage-free recursive forecasting:** Generates step-ahead lag features strictly from prior known observations and previous predictions.
+- **Multi-model benchmarking:** Compares 7 model candidates across consistent time-based splits with local model registry tracking.
+- **Automated verification:** Covered end-to-end by **57 automated pytest tests** alongside Ruff linting and pytest execution in GitHub Actions CI.
+
+## Outcome
+
+Delivered a clean, reproducible time-series workflow ready for incremental monthly updates and controlled model comparisons.

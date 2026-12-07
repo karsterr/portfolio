@@ -1,0 +1,35 @@
+---
+schemaVersion: 1
+id: post-job-scout-tr
+slug: raspberry-pi-5-job-scout-mimarisi
+locale: tr
+translationGroupId: post-job-scout
+title: "Raspberry Pi 5 Üzerinde 7/24 Çalışan İş Keşif ve Puanlama Hattı"
+summary: "54+ açık ATS akışından ~6.300 ilanı deterministik ön eleme, SQLite tekilleştirme ve yapısal Gemini JSON puanlamasıyla nasıl düşük maliyetle işliyorum?"
+status: published
+publishedAt: "2026-12-05"
+origin: personal
+publicationApproved: false
+technologies:
+  - Python
+  - SQLite
+  - Gemini API
+  - Raspberry Pi 5
+  - systemd
+repositoryUrl: "https://github.com/karsterr/job-scout"
+---
+## Neden Bulut Değil, Raspberry Pi 5?
+
+İş arama otomasyonu gibi periyodik çalışan küçük Python hatları için ücretli bir bulut VM açmak yerine halihazırda 7/24 açık duran bir Raspberry Pi 5 (4 GB) kullanmak hem sıfır ek fatura hem de tam sistem kontrolü sağlıyor.
+
+## LLM Maliyetini ve Gürültüyü Kontrol Altında Tutmak
+
+54+ açık ATS API'si ve uzaktan iş akışı tek bir koşuda ~6.300 ilan döndürüyor. Bu ham veriyi doğrudan bir LLM'e göndermek hem yavaş hem de gereksiz maliyetli olurdu. Bunun yerine üç katmanlı bir süzgeç kurdum:
+
+1. **SQLite tekilleştirme:** Daha önce görülen ilan kimlikleri anında elenir; her koşuda yalnızca yeni gelen ilanlar işlenir.
+2. **Deterministik kural filtresi:** Kıdem uyumsuzlukları, kapsam dışı roller ve coğrafi kısıtlar düz Python kurallarıyla sıfır token harcanarak ayrılır.
+3. **Toplu yapısal LLM puanlaması:** Yalnızca ön elemeden geçen dar küme, Gemini Structured Outputs üzerinden sabit bir JSON şemasına (uyum puanı, gerekçe, rol etiketi) çevrilir.
+
+## İnsan Döngüsünde (HITL) Çıktı ve Gözlemlenebilirlik
+
+Otomasyonun en kritik sınırı, kullanıcı kararlarının üzerine yazmamasıdır. Google Sheets Apps Script uç noktası idempotent `upsert` yapacak şekilde tasarlandı: yeni ilanlar eklenirken benim elle işaretlediğim başvuru/red durumlarına dokunulmaz. Yüksek puanlı eşleşmeler `ntfy` ile telefona düşer; her koşu sonunda gönderilen Uptime Kuma push heartbeat sinyali ise zamanlayıcı sessizce durursa anında uyarı verir.

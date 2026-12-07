@@ -1,0 +1,69 @@
+---
+schemaVersion: 1
+id: guide-systemd-heartbeat-en
+slug: rootless-systemd-user-timers-and-push-heartbeats
+locale: en
+translationGroupId: guide-systemd-heartbeat
+title: "Rootless systemd --user Timers and Push Heartbeats on Raspberry Pi"
+summary: "Replace root cron jobs with least-privilege systemd --user timers and Uptime Kuma push monitors so silent homelab failures never go unnoticed."
+status: published
+publishedAt: "2026-12-06"
+origin: personal
+publicationApproved: false
+technologies:
+  - GNU/Linux
+  - systemd
+  - Raspberry Pi 5
+  - Uptime Kuma
+  - Bash
+---
+## Why Rootless `systemd --user`?
+
+Running user-space Python scripts as `root` expands blast radius unnecessarily. `systemd --user` units run without elevated privileges, ship structured `journalctl --user` logs out of the box, and persist across reboots once lingering is enabled.
+
+## 1. Enable User Lingering
+
+```sh
+sudo loginctl enable-linger "$USER"
+```
+
+## 2. Create a Oneshot Service and Timer
+
+`~/.config/systemd/user/my-pipeline.service`:
+
+```ini
+[Unit]
+Description=Scheduled Python Pipeline
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/apps/my-pipeline
+ExecStart=%h/apps/my-pipeline/.venv/bin/python -m pipeline.run
+```
+
+`~/.config/systemd/user/my-pipeline.timer`:
+
+```ini
+[Unit]
+Description=Run Python Pipeline every 6 hours
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable the timer:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now my-pipeline.timer
+systemctl --user list-timers
+```
+
+## 3. Catch Silent Failures with Push Heartbeats
+
+A timer firing does not guarantee your pipeline succeeded. Create a **Push** monitor in Uptime Kuma matching your timer interval, and send the heartbeat GET request only on clean exit. If a run crashes or hangs, you get alerted automatically.

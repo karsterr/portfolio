@@ -19,6 +19,8 @@ const profile = settings.profile;
     <div class="contact-links">
       {profile?.upworkUrl && <a href={profile.upworkUrl}>{t.upworkAction} <span aria-hidden="true">↗</span></a>}
       {settings.links.map((link) => <a href={link.url}>{link.label} <span aria-hidden="true">↗</span></a>)}
+      <a href={t.cvPath} target="_blank" rel="noopener">{t.downloadCv} <span aria-hidden="true">↗</span></a>
+      <a href={t.cvOtherPath} target="_blank" rel="noopener">{t.downloadCvOther} <span aria-hidden="true">↗</span></a>
     </div>
   </div>
 </section>

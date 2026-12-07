@@ -1,0 +1,46 @@
+---
+schemaVersion: 1
+id: post-dnf5-en
+slug: fedora-45-dnf5-posix-shell-pitfalls
+locale: en
+translationGroupId: post-dnf5
+title: "Three Real POSIX Shell Pitfalls Caught on Fedora 45 / DNF5"
+summary: "Container-verified DNF5 version parsing crashes, silent /etc/dnf/dnf.conf pollution from setopt --repo, and sed exit-0 traps fixed in ChrisTitusTech/linutil PRs #1424 and #1425."
+status: published
+publishedAt: "2026-12-07"
+origin: personal
+publicationApproved: false
+technologies:
+  - Fedora 45
+  - DNF5
+  - POSIX sh
+  - Docker
+  - ShellCheck
+repositoryUrl: "https://github.com/ChrisTitusTech/linutil/pull/1424"
+---
+## Why DNF4-Era Shell Scripts Fail Quietly on DNF5
+
+Since Fedora 41, `/usr/bin/dnf` points to `dnf5`. While testing `ChrisTitusTech/linutil` scripts on Fedora 45 (`dnf5 5.4.6.0`), I ran into three distinct bugs and validated fixes inside disposable `fedora:latest` containers ([PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424) and [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425)).
+
+## 1. Numeric Version Parsing Crashes
+
+DNF4 prints `4.21.1` on line 1, while DNF5 prints `dnf5 version 5.4.6.0`. Piping through `cut -d '.' -f 1` yields `dnf5 version 5`, causing `[ "$dnf_version" -eq 4 ]` to abort under `#!/bin/sh -e` with `integer expected`.
+
+Using a POSIX `case` match against `"$PACKAGER" --version` avoids `%fedora` assumptions (keeping RHEL/Rocky/Alma DNF4 installs intact) and inspects the exact binary being executed:
+
+```sh
+case "$("$PACKAGER" --version | head -n 1)" in
+    4.*) "$ESCALATION_TOOL" "$PACKAGER" config-manager --add-repo "$REPO_URL" ;;
+    *)   "$ESCALATION_TOOL" "$PACKAGER" config-manager addrepo --overwrite --from-repofile="$REPO_URL" ;;
+esac
+```
+
+Adding `--overwrite` prevents DNF5 from exiting with status `1` when a `.repo` file already exists on re-runs (including when installing both Docker and Docker Compose in one session).
+
+## 2. Silent `/etc/dnf/dnf.conf` Pollution via `setopt --repo`
+
+Running `dnf config-manager setopt --repo fedora-cisco-openh264 enabled=1` on DNF5 exits `0` without enabling `fedora-cisco-openh264`. Because `--repo` is consumed as a global flag, unqualified `enabled=1` is written straight into `[main]` in `/etc/dnf/dnf.conf`. The valid DNF5 syntax is `fedora-cisco-openh264.enabled=1`.
+
+## 3. The `sed -i ... || echo` Exit-0 Trap
+
+GNU `sed` returns exit code `0` even when no line matches. On a fresh Fedora install without `max_parallel_downloads=` in `/etc/dnf/dnf.conf`, the `|| echo` fallback never executes. Replacing it with an idempotent helper tested across fresh, repeated, and pre-existing configurations eliminates silent skips and duplicate lines.

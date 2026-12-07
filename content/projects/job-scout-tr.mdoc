@@ -1,0 +1,37 @@
+---
+schemaVersion: 1
+id: job-scout-tr
+slug: job-scout
+locale: tr
+translationGroupId: job-scout
+title: "job-scout — Öz Barındırmalı HITL İş Keşif ve Puanlama Hattı"
+summary: "Raspberry Pi 5 üzerinde 54+ açık ATS API ve uzaktan akışı (~6.300 ilan/koşu) tarayan, deterministik filtreleme ve yapısal Gemini puanlamasıyla çalışan 7/24 otomasyon hattı."
+status: published
+publishedAt: "2026-12-05"
+origin: personal
+publicationApproved: false
+technologies:
+  - Python
+  - Gemini Structured Outputs
+  - SQLite
+  - Raspberry Pi 5
+  - systemd
+  - Google Sheets
+  - Uptime Kuma
+repositoryUrl: "https://github.com/karsterr/job-scout"
+---
+## Problem
+
+Junior AI/ML ve Python rollerini onlarca farklı şirket kariyer sayfasında ve uzaktan iş panosunda elle takip etmek hem ciddi zaman kaybı yaratıyor hem de yüksek gürültü nedeniyle uygun ilanların gözden kaçmasına yol açıyor.
+
+## Mimari ve Yaklaşım
+
+- **Kaynak toplama:** 54+ halka açık ATS API'si (Greenhouse, Lever, Ashby vb.) ve uzaktan iş akışından her koşuda ~6.300 ilanı toplar.
+- **Deterministik ön eleme + tekrar önleme:** Pahalı LLM çağrılarından önce kural tabanlı filtreleme ve SQLite tabanlı tekilleştirme uygulanır; böylece yalnızca aday profille anlamlı örtüşen yeni ilanlar puanlama aşamasına geçer.
+- **Yapısal LLM puanlaması:** Aday ilanlar toplu halde Gemini Structured Outputs üzerinden şemaya bağlı JSON formatında değerlendirilir.
+- **İnsan döngüsünde (HITL) akış:** İdempotent Google Sheets Apps Script aktarımı elle işaretlenen başvuru durumlarını korur; yüksek eşleşmelerde `ntfy` anlık bildirimi gönderilir.
+- **7/24 operasyon:** Sertleştirilmiş Raspberry Pi 5 üzerinde en az yetkili (`rootless`) `systemd --user` zamanlayıcıları ve Uptime Kuma push heartbeat izlemesiyle çalışır.
+
+## Sonuç
+
+Günlük manuel tarama yükünü ortadan kaldıran, tek komutta denetlenebilir ve bakım maliyeti sıfıra yakın bir kişisel iş keşif altyapısı elde edildi.

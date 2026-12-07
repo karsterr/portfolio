@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "name": "Efe Can Kara",
+  "title": {
+    "tr": "Yapay Zekâ / ML Mühendisi & Linux Sistem Geliştiricisi",
+    "en": "AI/ML Engineer & Linux Systems Developer"
+  },
+  "intro": {
+    "tr": "Tekrarlanabilir makine öğrenmesi hatları, veri işleme akışları ve öz barındırmalı Linux sistemleri geliştiriyorum.",
+    "en": "Building reproducible machine learning pipelines, data workflows, and self-hosted Linux systems."
+  },
+  "about": {
+    "tr": "Bilişim Sistemleri ve Teknolojileri mezunuyum (Haziran 2026). PyTorch, Scikit-learn, DuckDB/SQLite, Docker ve en az yetkili Linux otomasyonuyla veri odaklı sistemler geliştiriyorum.\n\nÇalışmalarımda ölçülebilir sonuçlara, veri sızıntısız doğrulamaya ve sade, bakımı kolay mimarilere öncelik veriyorum. Bağımsız mühendislik ekibi Babintech'te kurucu ortak olarak uygulamalı ML prototipleri geliştiriyor, Linux Kullanıcıları Derneği'nde (LKD) gönüllü olarak yer alıyor ve açık kaynak Linux araçlarına katkı sağlıyorum.",
+    "en": "Information Systems and Technologies graduate (June 2026) focused on reproducible machine learning pipelines, data workflows, and least-privilege Linux automation using PyTorch, Scikit-learn, DuckDB/SQLite, and Docker.\n\nI prioritize measurable validation, leakage-free evaluation, and maintainable architectures over unnecessary complexity. I co-lead applied ML prototypes at Babintech, volunteer with the Linux Users Association of Turkey (LKD), and contribute to open-source Linux tooling."
+  },
+  "profile": {
+    "location": {
+      "tr": "Milas, Muğla (Uzaktan / Taşınmaya Açık)",
+      "en": "Milas, Muğla, Türkiye (Remote / Open to Relocation)"
+    },
+    "personalNote": {
+      "tr": "2019'dan beri Linux ekosisteminde yaşıyorum; günlük ortamımda Fedora, ev laboratuvarımda ise 7/24 çalışan bir Raspberry Pi 5 üzerinde kendi servislerimi barındırıyorum.",
+      "en": "I have been living in the Linux ecosystem since 2019—running Fedora as my daily workstation and self-hosting my own automation services 24/7 on a hardened Raspberry Pi 5."
+    },
+    "education": {
+      "institution": "Sivas Cumhuriyet Üniversitesi",
+      "degree": {
+        "tr": "Bilişim Sistemleri ve Teknolojileri (Lisans)",
+        "en": "B.S., Information Systems and Technologies"
+      },
+      "period": "09/2022 – 06/2026",
+      "grade": "3.25 / 4.00"
+    },
+    "skillGroups": [
+      {
+        "label": {
+          "tr": "Programlama",
+          "en": "Languages"
+        },
+        "skills": [
+          "Python",
+          "SQL",
+          "C# (.NET NativeAOT)",
+          "Bash / POSIX sh"
+        ]
+      },
+      {
+        "label": {
+          "tr": "Yapay Zekâ & Veri",
+          "en": "ML & Data"
+        },
+        "skills": [
+          "PyTorch",
+          "Scikit-learn",
+          "XGBoost",
+          "LightGBM",
+          "OpenCV",
+          "Pandas",
+          "DuckDB",
+          "SQLite",
+          "PostgreSQL",
+          "Structured LLM Pipelines"
+        ]
+      },
+      {
+        "label": {
+          "tr": "Sistem & Mühendislik",
+          "en": "Systems & Engineering"
+        },
+        "skills": [
+          "GNU/Linux (Fedora, Ubuntu)",
+          "systemd",
+          "Docker & Compose",
+          "Tailscale",
+          "Git & GitHub Actions",
+          "CI/CD",
+          "Streamlit",
+          "FastAPI"
+        ]
+      }
+    ],
+    "languages": {
+      "tr": "Türkçe (Ana dil) · İngilizce (Mesleki Çalışma Düzeyi — Teknik Dokümantasyon ve İletişim)",
+      "en": "Turkish (Native) · English (Working Proficiency — Technical Documentation & Communication)"
+    },
+    "email": "kr.efecan@gmail.com",
+    "freelanceAvailable": true,
+    "upworkUrl": "https://www.upwork.com/freelancers/krefecan"
+  },
+  "featuredProjectIds": [
+    "job-scout-tr",
+    "aquatrade-mlops-tr",
+    "nuvix-tr",
+    "sentiment-tr",
+    "job-scout-en",
+    "aquatrade-mlops-en",
+    "nuvix-en",
+    "sentiment-en"
+  ],
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/karsterr"
+    },
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/krefecan"
+    },
+    {
+      "label": "LeetCode",
+      "url": "https://leetcode.com/u/karaec/"
+    }
+  ]
+}

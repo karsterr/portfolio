@@ -1,0 +1,29 @@
+---
+schemaVersion: 1
+id: linutil-oss-en
+slug: chris-titus-linutil-contributions
+locale: en
+translationGroupId: linutil-oss
+title: "Open Source Contributions — ChrisTitusTech/linutil"
+summary: "Merged contributor (PR #1376) and active Fedora 45 / DNF5 bug-fix author (PRs #1424 & #1425) for ChrisTitusTech/linutil, verified in isolated Fedora containers."
+status: published
+publishedAt: "2026-12-07"
+origin: personal
+publicationApproved: false
+technologies:
+  - POSIX sh
+  - Fedora / DNF5
+  - Linux Systems
+  - ShellCheck
+  - Docker Sandbox Testing
+repositoryUrl: "https://github.com/ChrisTitusTech/linutil/pull/1376"
+---
+## Highlighted Pull Requests
+
+- **Merged — [PR #1376](https://github.com/ChrisTitusTech/linutil/pull/1376):** Upstream shell-script contribution merged into `ChrisTitusTech/linutil`.
+- **Open Fix — [PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424):** Fixed DNF5 version parsing (`dnf5 version 5.x` breaking `[ "$dnf_version" -eq 4 ]`), added `--overwrite` for idempotent DNF5 `addrepo`, and fixed `gaming-setup.sh` where `setopt --repo fedora-cisco-openh264 enabled=1` silently polluted `/etc/dnf/dnf.conf` while leaving the repo disabled.
+- **Open Fix — [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425):** Fixed `configure-dnf.sh` where `sed -i ... || echo` silently failed to add `max_parallel_downloads=10` on fresh installs and duplicated `fastestmirror`/`defaultyes` entries on re-runs.
+
+## Verification
+
+Reproduced failures and verified fixes end-to-end inside disposable `fedora:latest` (Fedora 45, `dnf5 5.4.6.0`) containers plus a DNF4 `4.21.1` stub; all upstream CI checks (`shellcheck`, `checkbashisms`, `shfmt`, `typos`, `nix`) passed cleanly.

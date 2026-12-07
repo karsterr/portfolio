@@ -1,0 +1,46 @@
+---
+schemaVersion: 1
+id: post-dnf5-tr
+slug: fedora-45-dnf5-posix-shell-hatalari
+locale: tr
+translationGroupId: post-dnf5
+title: "Fedora 45 / DNF5 Geçişinde Yakalanan 3 Gerçek POSIX Shell Hatası"
+summary: "ChrisTitusTech/linutil depolarında canlı Fedora 45 konteynerleriyle doğrulanan DNF5 sürüm parse çökmesi, sessiz dnf.conf bozulması ve sed idempotency tuzağı."
+status: published
+publishedAt: "2026-12-07"
+origin: personal
+publicationApproved: false
+technologies:
+  - Fedora 45
+  - DNF5
+  - POSIX sh
+  - Docker
+  - ShellCheck
+repositoryUrl: "https://github.com/ChrisTitusTech/linutil/pull/1424"
+---
+## DNF4'ten DNF5'e Geçişte Neden Sessiz Hatalar Oluşuyor?
+
+Fedora 41 sonrasında `/usr/bin/dnf` doğrudan `dnf5`'e yönlendi. Ancak yıllardır DNF4 varsayımlarıyla yazılmış birçok açık kaynak kurulum scripti ya ilk satırda çöküyor ya da daha kötüsü hata vermeden yanlış dosyayı değiştiriyor. `ChrisTitusTech/linutil` üzerinde Fedora 45 (`dnf5 5.4.6.0`) ile test ederken üç somut hata yakalayıp iki ayrı odaklanmış PR ([PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424) ve [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425)) açtım.
+
+## 1. `dnf --version` Sayısal Parse Çökmesi
+
+DNF4 ilk satırda `4.21.1` yazdırırken DNF5 `dnf5 version 5.4.6.0` yazdırıyor. Bu çıktıyı `cut -d '.' -f 1` ile kesip `[ "$dnf_version" -eq 4 ]` ile kıyaslamak POSIX `sh -e` altında doğrudan `integer expected` hatasıyla scripti durduruyor.
+
+Çözüm, `%fedora` makrosu gibi dağıtıma bağımlı varsayımlar yerine doğrudan çalıştırılacak `"$PACKAGER"` ikilisini POSIX `case` ile kontrol etmek:
+
+```sh
+case "$("$PACKAGER" --version | head -n 1)" in
+    4.*) "$ESCALATION_TOOL" "$PACKAGER" config-manager --add-repo "$REPO_URL" ;;
+    *)   "$ESCALATION_TOOL" "$PACKAGER" config-manager addrepo --overwrite --from-repofile="$REPO_URL" ;;
+esac
+```
+
+`--overwrite` eklenmesi ise DNF5'te ikinci kez çalıştırıldığında (örneğin Docker ve Compose birlikte kurulduğunda) "file already exists" hatasıyla scriptin kırılmasını önlüyor.
+
+## 2. `setopt --repo` ile Sessiz `/etc/dnf/dnf.conf` Bozulması
+
+En sinsi bulgu `gaming-setup.sh` içindeydi: `dnf config-manager setopt --repo fedora-cisco-openh264 enabled=1` komutu DNF5'te sıfır çıkış koduyla tamamlanıyor ama repoyu **kapalı bırakıyor**; bunun yerine ön eksiz `enabled=1` satırını sessizce `/etc/dnf/dnf.conf` `[main]` bölümüne yazıyor. DNF5'te doğru biçim `fedora-cisco-openh264.enabled=1`.
+
+## 3. `sed -i ... || echo` Yanılgısı
+
+GNU `sed`, desen dosyada hiç eşleşmese bile çıkış kodu `0` döner. Dolayısıyla `sed -i '/^max_parallel_downloads=/c\...' /etc/dnf/dnf.conf || echo ...` satırı temiz bir Fedora kurulumunda `max_parallel_downloads=10` ayarını hiç eklemiyor. Konteyner içinde tekrarlı koşularla test edilen idempotent bir `set_dnf_option` yardımcısı bu sorunu kalıcı olarak çözüyor.

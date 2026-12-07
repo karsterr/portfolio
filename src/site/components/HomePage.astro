@@ -21,7 +21,10 @@ const posts = (await getCollection('posts')).filter((entry) => entry.data.locale
       <h1 class="display mt-6 max-w-3xl">{t.hero}</h1>
       <p class="mt-8 max-w-2xl text-lg leading-8 text-muted">{settings.intro[locale]}</p>
       {settings.profile?.freelanceAvailable && <p class="availability mt-6"><span aria-hidden="true"></span><a href="#contact" data-astro-reload>{t.available}</a></p>}
-      <a href={`/${locale}/${sections[locale].projects}/`} class="button-primary mt-9">{t.selected}<span aria-hidden="true">↗</span></a>
+      <div class="hero-actions mt-9">
+        <a href={`/${locale}/${sections[locale].projects}/`} class="button-primary">{t.selected}<span aria-hidden="true">↗</span></a>
+        <a href={t.cvPath} class="button-secondary" target="_blank" rel="noopener">{t.downloadCv}<span aria-hidden="true">↗</span></a>
+      </div>
       <div class="mt-9"><a href="#work" data-astro-reload class="scroll-cue"><svg viewBox="0 0 16 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2v18m-5-5 5 5 5-5" /></svg>{t.scrollDown}</a></div>
     </div>
     <aside aria-label={t.focusAreas} class="hero-aside self-end font-mono text-xs leading-7 text-muted" data-reveal>

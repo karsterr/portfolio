@@ -6,17 +6,18 @@ import { selectRuntime, supportsVersion } from '../scripts/runtime.mjs';
 
 test('proje runtime minimumunu ve major sürüm sınırını uygular', () => {
   assert.equal(supportsVersion('22.23.1'), false);
-  assert.equal(supportsVersion('24.22.2'), false);
+  assert.equal(supportsVersion('24.0.0'), true);
   assert.equal(supportsVersion('v24.22.3'), true);
   assert.equal(supportsVersion('24.23.0'), true);
+  assert.equal(supportsVersion('24.22.2', '24.22.3'), false);
   assert.equal(supportsVersion('25.0.0'), false);
   assert.equal(supportsVersion('invalid'), false);
 });
 
 test('uyumlu mevcut Node ile mise gerekmez; uyumsuz Node kurulu sürüme yönlendirilir', () => {
-  assert.equal(selectRuntime({ version: '24.22.3', executable: '/active/node', findInstalled() { throw new Error('çağrılmamalı'); } }), '/active/node');
-  assert.equal(selectRuntime({ version: '22.23.1', executable: '/system/node', findInstalled: () => ({ executable: '/managed/node', version: '24.22.3' }) }), '/managed/node');
-  assert.throws(() => selectRuntime({ version: '22.23.1', findInstalled: () => undefined }), /mise install node@24\.22\.3/);
+  assert.equal(selectRuntime({ version: '24.13.0', executable: '/active/node', findInstalled() { throw new Error('çağrılmamalı'); } }), '/active/node');
+  assert.equal(selectRuntime({ version: '22.23.1', executable: '/system/node', findInstalled: () => ({ executable: '/managed/node', version: '24.13.0' }) }), '/managed/node');
+  assert.throws(() => selectRuntime({ version: '22.23.1', findInstalled: () => undefined }), /mise install node@24/);
   assert.throws(() => selectRuntime({ version: '22.23.1', findInstalled: () => ({ executable: '/old/node', version: '20.0.0' }) }), /Aktif sürüm: 22\.23\.1/);
 });
 

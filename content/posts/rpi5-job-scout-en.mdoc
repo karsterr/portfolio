@@ -1,0 +1,35 @@
+---
+schemaVersion: 1
+id: post-job-scout-en
+slug: raspberry-pi-5-job-scout-architecture
+locale: en
+translationGroupId: post-job-scout
+title: "Running a 24/7 Job Discovery & Scoring Pipeline on Raspberry Pi 5"
+summary: "How I process ~6,300 listings per run from 54+ public ATS feeds using SQLite deduplication, deterministic pre-filtering, and batched Gemini structured outputs."
+status: published
+publishedAt: "2026-12-05"
+origin: personal
+publicationApproved: false
+technologies:
+  - Python
+  - SQLite
+  - Gemini API
+  - Raspberry Pi 5
+  - systemd
+repositoryUrl: "https://github.com/karsterr/job-scout"
+---
+## Why Self-Host on a Raspberry Pi 5?
+
+Periodic Python automation does not need a paid cloud VM. Running `job-scout` on a hardened 4 GB Raspberry Pi 5 keeps recurring costs near zero while forcing clean resource discipline and least-privilege Linux operations.
+
+## Controlling Noise Before Calling an LLM
+
+Polling 54+ public ATS APIs and remote feeds returns roughly ~6,300 listings per run. Sending raw feeds straight to an LLM would be slow and wasteful. Instead, the pipeline narrows candidates in three stages:
+
+1. **SQLite deduplication:** Previously seen listing IDs are dropped immediately so only unseen postings move forward.
+2. **Deterministic rule filtering:** Hard constraints (seniority mismatch, irrelevant domains, location filters) run in plain Python at zero token cost.
+3. **Batched structured scoring:** Only the surviving shortlist is sent to Gemini Structured Outputs, returning schema-validated JSON with match scores and concise rationale.
+
+## Human-in-the-Loop Sync & Observability
+
+A useful personal automation must never overwrite manual decisions. The Google Sheets Apps Script endpoint performs idempotent upserts that preserve my manual review status columns. Top-scoring matches trigger `ntfy` push notifications, while a final Uptime Kuma push heartbeat alerts me immediately if a rootless `systemd --user` timer ever fails silently.

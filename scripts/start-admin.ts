@@ -10,5 +10,6 @@ if (missing.length || (process.env.KEYSTATIC_SECRET?.length ?? 0) < 32) {
 } else {
   process.env.HOST ??= '127.0.0.1';
   process.env.PORT ??= '4322';
-  await import('../dist/admin/server/entry.mjs');
+  const entryUrl = new URL('../dist/admin/server/entry.mjs', import.meta.url).href;
+  await import(entryUrl);
 }

@@ -22,7 +22,7 @@ Key capabilities implemented in the codebase:
 | **Styling & Motion** | Tailwind CSS `4.3.5` (`@tailwindcss/vite`), Lenis `1.3.27` |
 | **CMS & Validation** | Keystatic (`@keystatic/core` `0.6.9`, `@keystatic/astro` `6.0.0`), Markdoc `0.5.13`, Zod `4.6.7`, YAML `2.9.1`, Sharp `0.35.5` |
 | **Testing & Quality** | Node built-in test runner (`node --test`), `@astrojs/check`, Playwright `1.65.1`, `@axe-core/playwright` `4.14.0` |
-| **Runtime & Operations** | Node.js `>=24.22.3 <25` (`.node-version`), Docker Compose, Caddy `2.11.9-alpine`, `node:24.22.3-bookworm-slim` |
+| **Runtime & Operations** | Node.js `24.x` (`.node-version`), Cloudflare Pages (`ops/cloudflare-headers`), Docker Compose + Caddy |
 
 ## Project Structure
 
@@ -51,11 +51,11 @@ portfolio/
 ## Local Development
 
 ### Prerequisites
-- **Node.js `>=24.22.3 <25`** and **npm `>=10`** (enforced via `.npmrc` `engine-strict=true` and `scripts/runtime.mjs`).
-- If your system Node is older, `scripts/runtime.mjs` automatically looks up `node@24.22.3` via `mise` when installed:
+- **Node.js `>=24.0.0 <25`** and **npm `>=10`** (enforced via `.npmrc` `engine-strict=true` and `scripts/runtime.mjs`).
+- If your system Node is older, `scripts/runtime.mjs` automatically looks up `node@24` via `mise` when installed:
   ```bash
-  mise install node@24.22.3
-  mise exec node@24.22.3 -- npm ci
+  mise install node@24
+  mise exec node@24 -- npm ci
   ```
 - Otherwise, with a compatible Node 24 already active:
   ```bash
@@ -85,7 +85,7 @@ npm run dev:admin
 All scripts below are defined in `package.json`:
 
 ```bash
-npm run prepare:content        # Validate .local/content (or CONTENT_DIR) and stage .generated/
+npm run prepare:content        # Validate content/ (or CONTENT_DIR / .local/content) and stage .generated/
 npm run build                  # Prepare content, build static site (dist/public), run leak/budget check
 npm run build:admin            # Build isolated Keystatic admin server (dist/admin)
 npm run preview                # Preview dist/public locally on http://127.0.0.1:4321/

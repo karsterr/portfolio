@@ -65,10 +65,15 @@ main, .site-footer { position: relative; z-index: 1; }
 .reading-progress span { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transform: scaleX(var(--scroll-progress)); }
 [data-navigating] .reading-progress span { animation: navigation-progress 900ms ease-in-out infinite alternate; }
 .scroll-top { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 25; width: 44px; height: 44px; background: var(--surface-solid); box-shadow: 0 6px 24px #0002; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; }
 .button-primary { display: inline-flex; align-items: center; gap: 2.5rem; padding: 1rem 1.5rem; background: var(--action-bg); color: var(--on-accent); font-size: 0.875rem; font-weight: 600; transition: transform 250ms ease, box-shadow 250ms ease; }
 .button-primary:hover { text-decoration: none; transform: translateY(-3px); box-shadow: 0 10px 32px -15px var(--color-accent); }
 .button-primary span { transition: transform 250ms ease; }
 .button-primary:hover span { transform: translate(2px, -2px); }
+.button-secondary { display: inline-flex; align-items: center; gap: 1.5rem; padding: 1rem 1.4rem; border: 1px solid var(--color-line); background: var(--surface); color: var(--color-ink); font-size: 0.875rem; font-weight: 600; transition: transform 250ms ease, border-color 250ms ease, color 250ms ease; }
+.button-secondary:hover { text-decoration: none; border-color: var(--color-accent); color: var(--color-accent); transform: translateY(-3px); }
+.button-secondary span { transition: transform 250ms ease; }
+.button-secondary:hover span { transform: translate(2px, -2px); }
 .eyebrow { @apply font-mono text-xs leading-6 tracking-widest uppercase; color: var(--color-detail); }
 .display { font-size: clamp(2.7rem, 7vw, 5.8rem); line-height: 1.06; letter-spacing: -0.055em; font-weight: 600; }
 .section-title { @apply text-3xl font-semibold tracking-tight md:text-4xl; }
