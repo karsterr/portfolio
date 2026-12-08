@@ -1,0 +1,48 @@
+---
+schemaVersion: 1
+id: post-about-me-tr
+slug: ben-kimim-ve-nasil-gelistiriyorum
+locale: tr
+translationGroupId: post-about-me
+title: "Ben Kimim ve Sistemleri Nasıl Geliştiriyorum?"
+summary: "Linux ve uygulamalı makine öğrenmesi odağındaki teknik yolculuğum, açık kaynak projelerimdeki mühendislik ilkeleri ve birlikte çalışma biçimime dair kısa bir tanıtım."
+status: published
+publishedAt: "2026-12-08"
+origin: personal
+publicationApproved: false
+technologies:
+  - Python
+  - Machine Learning
+  - GNU/Linux
+  - C99
+  - Docker
+  - MLOps
+repositoryUrl: "https://github.com/karsterr"
+demoUrl: "https://www.youtube.com/@eckdev"
+---
+## Kısa Özgeçmiş
+
+Ben Efe Can Kara; Sivas Cumhuriyet Üniversitesi Bilişim Sistemleri ve Teknolojileri mezunuyum (Haziran 2026). Uygulamalı makine öğrenmesi, Python veri otomasyonu ve Linux sistem mühendisliği kesişiminde çalışıyorum. Açık kaynak depolarında ve teknik paylaşımlarda **KARSTERR** (`[eck]`) imzasını da kullanıyorum.
+
+Yazılıma yaklaşımımı en çok şekillendiren zemin işletim sistemi katmanı oldu. 2019'dan beri GNU/Linux ve Unix benzeri sistemleri günlük ortamım olarak kullanıyorum. Ana bilgisayarımda Fedora çalışıyor; ev laboratuvarımda ise sertleştirilmiş bir Raspberry Pi 5 (4 GB) üzerinde en az yetkili (`rootless`) `systemd` zamanlayıcılarıyla 7/24 çalışan kendi otomasyon servislerimi barındırıyorum. Sisteme bu katmandan bakmak, makine öğrenmesi dahil geliştirdiğim her projeye aynı alışkanlığı taşıdı: kod temiz kurulabilmeli, tekrarlanabilir olmalı ve hata sınırları açıkça tanımlanmalıdır.
+
+## Mühendislik İlkelerim
+
+Projelerimde tekrar eden dört temel yaklaşım öne çıkıyor:
+
+1. **Model karmaşıklığından önce ölçüm dürüstlüğü.** Temiz, tekilleştirilmiş ve veri sızıntısız bir ayrımda ölçülmüş yalın bir model, şişirilmiş çevrimdışı skorlar üreten karmaşık kurgulardan daha değerlidir. [Türkçe Üniversite Duygu Analizi](https://github.com/karsterr/turkish-university-sentiment-analysis) hattında sentetik örnekler yalnızca eğitim setinde tutulur; doğrulama ve test setleri tamamen dokunulmamış gerçek tweetlerden oluşur (`1.653` test tweetinde `%90,20` doğruluk ve `0,8629` macro F1). [aquatrade-mlops](https://github.com/karsterr/aquatrade-mlops) projesinde gecikmeli özellikler özyinelemeli olarak geçmiş gözlemlerden üretilir ve eksik seriler sessizce doldurulmak yerine açıkça raporlanır.
+2. **LLM çağrısından önce deterministik kod.** Büyük dil modelleri anlamsal değerlendirme için güçlüdür; ancak tekrar önleme, şema doğrulama ve kesin kural elemesi deterministik kodla çok daha öngörülebilir ve düşük maliyetli yürür. [job-scout](https://github.com/karsterr/job-scout) hattında `61` açık kaynaktan gelen koşu başına yaklaşık `6.300` ilan, Gemini Structured JSON puanlamasına gitmeden önce SQLite tekilleştirme ve Python kural filtreleriyle daraltılır.
+3. **Sistem sınırında izolasyon ve atomik yazım.** İster `/sys/bus/pci` ağaçlarını doğrudan okuyup `modprobe.d` dosyalarını atomik POSIX `rename` ile güncelleyen bağımlılıksız `.NET 10 NativeAOT` Linux GPU aracı ([nuvix](https://github.com/karsterr/nuvix)) olsun, ister QNX 8.0 mikroçekirdeği üzerinde 4 izole C99 süreciyle çalışan ve `14/14` canlı hata enjeksiyonunda `0` çarpışma ile `3,98 µs` medyan döngü sapması veren [QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard) güvenlik çekirdeği olsun; kırılgan sarmalayıcı betikler yerine açık hata sınırlarını tercih ederim.
+4. **Otomatik test, CI ve devredilebilir dokümantasyon.** Yayınladığım her depo `pytest` veya `xUnit` test setleri, GitHub Actions CI kontrolleri ve başka bir geliştiricinin sistemi tahmin yürütmeden doğrulayabileceği açık dokümantasyonla birlikte gelir.
+
+## Açık Kaynak ve Topluluk
+
+Bireysel projelerimin yanında, tekrarlanabilir uygulamalı ML prototipleri ve ortak mühendislik standartları üzerine çalışan bağımsız **Babintech** ekibinin kurucu ortaklarından biriyim. Babintech altında 6 sınıflı MobileNetV2 atık sınıflandırıcısını ([ai-geri-donusum-siniflandirma](https://github.com/Babintech/ai-geri-donusum-siniflandirma)), MD5 ile tekilleştirilmiş `2.605` görsellik MIT lisanslı Kaggle veri setini ve açık mühendislik standartlarımızı (`babintech-skillset`) yayınladık.
+
+Ayrıca **Linux Kullanıcıları Derneği (LKD)** gönüllüsüyüm ve **ChrisTitusTech/linutil** gibi açık kaynak Linux araçlarına Fedora DNF5 uyumluluğu ve dağıtımlar arası POSIX kabuk güvenilirliği odaklı, konteynerlerde doğrulanmış katkılar sunuyorum.
+
+## Demolar, Yazılar ve İş Birliği
+
+Projeleri yalnızca kaynak kod üzerinden değil çalışan çıktılarıyla da hızlıca inceleyebilmek için mimari, kıyaslama ve canlı koşuları özetleyen 1080p60 teknik demoları YouTube kanalımda ([youtube.com/@eckdev](https://www.youtube.com/@eckdev)) paylaşıyorum; yazılı vaka incelemeleri ise `efecankara.dev` üzerinde yer alıyor.
+
+Uzaktan veya taşınmaya açık biçimde **Junior AI/ML Engineer**, **ML Systems** ve **Python Backend / Otomasyon** rollerinin yanı sıra [Upwork](https://www.upwork.com/freelancers/krefecan) üzerinden kapsamı net freelance geliştirme ve teknik danışmanlık projelerine açığım. Somut bir veri hattı, model deneyi veya Linux/Docker dağıtım ihtiyacınız varsa depoları inceleyip doğrudan iletişime geçebilirsiniz.

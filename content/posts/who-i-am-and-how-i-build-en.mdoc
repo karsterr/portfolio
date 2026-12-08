@@ -1,0 +1,48 @@
+---
+schemaVersion: 1
+id: post-about-me-en
+slug: who-i-am-and-how-i-build
+locale: en
+translationGroupId: post-about-me
+title: "Who I Am and How I Build Systems"
+summary: "A practical introduction to my background in Linux and applied machine learning, the engineering principles behind my public repositories, and how I approach collaborative software work."
+status: published
+publishedAt: "2026-12-08"
+origin: personal
+publicationApproved: false
+technologies:
+  - Python
+  - Machine Learning
+  - GNU/Linux
+  - C99
+  - Docker
+  - MLOps
+repositoryUrl: "https://github.com/karsterr"
+demoUrl: "https://www.youtube.com/@eckdev"
+---
+## Background
+
+I am Efe Can Kara, an Information Systems and Technologies graduate (Sivas Cumhuriyet University, June 2026) working across applied machine learning, Python data automation, and Linux systems engineering. Online and across open-source repositories, I also build under the handle **KARSTERR** (`[eck]`).
+
+My path into software started at the operating-system layer. Since 2019, GNU/Linux and Unix-like environments have been my daily workspace. Today I run Fedora on my main machine and maintain a hardened 4 GB Raspberry Pi 5 running self-hosted services 24/7 under rootless `systemd` timers and least-privilege defaults. Living close to the OS shaped how I treat every higher-level application, including machine learning pipelines: code should be inspectable, reproducible on a fresh machine, and honest about its failure modes.
+
+## Engineering Principles
+
+Across projects, I tend to rely on four recurring habits:
+
+1. **Evaluation integrity before model complexity.** A simpler model measured on a clean, deduplicated, leakage-free split is worth more than a complex model with inflated offline numbers. In my [Turkish University Sentiment NLP](https://github.com/karsterr/turkish-university-sentiment-analysis) pipeline, synthetic paraphrases stay strictly inside training while the validation and test splits contain only untouched real tweets (`90.20%` accuracy and `0.8629` macro F1 on `1,653` held-out tweets). In [aquatrade-mlops](https://github.com/karsterr/aquatrade-mlops), lag features are computed recursively from past observations and incomplete series are logged explicitly instead of silently imputed.
+2. **Deterministic code before calling an LLM.** Large language models are useful for semantic judgment, while deterministic code handles deduplication, schema validation, and hard constraints far more reliably. In [job-scout](https://github.com/karsterr/job-scout), SQLite deduplication and rule filters narrow roughly `6,300` listings per run from `61` public sources down to a small shortlist before batched Gemini Structured JSON scoring ever runs.
+3. **Isolation and atomic behavior at the system boundary.** Whether writing a zero-dependency C# `.NET 10 NativeAOT` Linux GPU utility ([nuvix](https://github.com/karsterr/nuvix)) that inspects `/sys/bus/pci` directly and updates `modprobe.d` configs with atomic POSIX renames, or engineering a 4-process C99 safety supervisor on the QNX 8.0 microkernel ([QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard)) with `0` collisions across `14/14` live fault-injection trials and `3.98 µs` median loop jitter, I prefer explicit failure boundaries over fragile wrapper scripts.
+4. **Tests, CI, and reproducible handover.** Every public codebase I maintain ships with automated test suites (`pytest` or `xUnit`), linting in GitHub Actions CI, and documentation meant to let another engineer verify the behavior without guesswork.
+
+## Open Source & Community
+
+Outside individual repositories, I co-founded **Babintech**, an independent engineering collective focused on reproducible applied ML prototypes and shared repository standards. Under Babintech, we published our open-source 6-class MobileNetV2 waste classifier ([ai-geri-donusum-siniflandirma](https://github.com/Babintech/ai-geri-donusum-siniflandirma)) alongside an MD5-deduplicated `2,605`-image MIT Kaggle benchmark dataset, as well as our open engineering skillset (`babintech-skillset`).
+
+I also volunteer with the **Linux Users Association of Turkey (LKD)** and contribute upstream fixes to open-source Linux tooling such as **ChrisTitusTech/linutil**, focusing on cross-distribution shell reliability and Fedora DNF5 compatibility verified in disposable containers.
+
+## Demos, Writing, and Collaboration
+
+To make my work faster to inspect than reading raw repositories alone, I publish short 1080p60 technical walkthroughs covering architecture, benchmarks, and live runs on my YouTube channel ([youtube.com/@eckdev](https://www.youtube.com/@eckdev)), paired with written case studies here on `efecankara.dev`.
+
+I am currently open to full-time **Junior AI/ML Engineer**, **ML Systems**, and **Python Backend / Automation** roles (remote or open to relocation), as well as focused freelance engineering and technical consultation projects via [Upwork](https://www.upwork.com/freelancers/krefecan). If you have a concrete problem, dataset, or pipeline you want to build or audit, feel free to explore the repositories and reach out.
