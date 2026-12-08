@@ -39,6 +39,7 @@
         },
         "skills": [
           "Python",
+          "C99",
           "SQL",
           "C# (.NET NativeAOT)",
           "Bash / POSIX sh"
@@ -70,6 +71,7 @@
         },
         "skills": [
           "GNU/Linux (Fedora, Ubuntu)",
+          "QNX 8.0 RTOS",
           "systemd",
           "Docker & Compose",
           "Tailscale",
@@ -89,14 +91,14 @@
     "upworkUrl": "https://www.upwork.com/freelancers/krefecan"
   },
   "featuredProjectIds": [
+    "qnx-aeb-guard-tr",
     "job-scout-tr",
     "aquatrade-mlops-tr",
     "nuvix-tr",
-    "sentiment-tr",
+    "qnx-aeb-guard-en",
     "job-scout-en",
     "aquatrade-mlops-en",
-    "nuvix-en",
-    "sentiment-en"
+    "nuvix-en"
   ],
   "links": [
     {

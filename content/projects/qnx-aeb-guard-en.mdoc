@@ -1,0 +1,41 @@
+---
+schemaVersion: 1
+id: qnx-aeb-guard-en
+slug: qnx-aeb-guard
+locale: en
+translationGroupId: qnx-aeb-guard
+title: "QNX AEB-Guard — Deterministic Automotive Safety Kernel on QNX 8.0"
+summary: "A 4-process QNX 8.0 microkernel Autonomous Emergency Braking safety supervisor combining a 100 Hz SCHED_FIFO Resource Manager, Asymmetric Delay-Aware CBF, Synergistic Reverse-Switching Simplex FSM, and a C99 Edge AI MLP (0 collisions across 14/14 live fault-injection trials)."
+status: published
+publishedAt: "2026-12-08"
+origin: personal
+publicationApproved: false
+technologies:
+  - C99
+  - QNX 8.0 RTOS
+  - Microkernel IPC
+  - Control Barrier Functions
+  - Simplex Architecture
+  - QEMU-KVM
+  - Edge AI (MLP)
+  - Python
+repositoryUrl: "https://github.com/karsterr/qnx-aeb-guard"
+---
+## Problem
+
+Integrating neural perception models into safety-critical Autonomous Emergency Braking (AEB) pipelines faces two structural failure modes highlighted across recent automotive safety literature: unpredictable OS/inference tail latency (such as perception delay attacks) and overconfident hallucinations or process crashes under degraded road and actuator conditions. Standard monolithic kernels struggle to guarantee temporal isolation under CPU contention, while classical Simplex architectures permanently latch onto conservative fallback controllers after a single transient fault.
+
+## Architecture & Approach
+
+- **Isolated 4-process QNX 8.0 microkernel design:** Separates the safety kernel (`aeb_guard`, dedicated `SCHED_FIFO` prio 40 100 Hz loop), closed-loop vehicle dynamics (`vehicle_sim`, prio 25), isolated Edge AI perception (`ai_perception`, `SCHED_RR` prio 8), and crash supervisor (`watchdog_supervisor`) into MMU-protected user-space processes communicating over synchronous `MsgSend`/`MsgReceive` IPC.
+- **Asymmetric Delay-Aware 1D CBF:** Replaces fixed-TTC heuristics and heavy iterative QP solvers with an O(1) closed-form barrier function that accounts for dynamic road adhesion ($\mu$), brake-pad degradation ($\eta$), asymmetric lead-vehicle deceleration, and measured IPC/actuator delay.
+- **Synergistic Simplex FSM with Recovery-Deadline & Reverse Switching:** Uses a 3-state machine (`AI_NOMINAL`, `GUARDED_BLEND`, `FAILSAFE_OVERRIDE`) with a bounded 30 ms recovery transient and hysteresis-guarded reverse switching (20 consecutive healthy frames + 50 ms smooth ramp) instead of permanent latching.
+- **Velocity-Adaptive AoI & Physics-Consistency Shield:** Enforces a speed-scaled message freshness budget via `ClockCycles()`, `offsetof`-guarded checksums, constant-time Z-norm OOD scoring, and kinematic cross-checks to reject `NaN` bit-flips and overconfident hallucinations.
+- **UN GTR ISMR Black-Box & Zero-Dependency Cockpit:** Logs structured transitions to lock-free `slog2` and `/dev/aeb_guard_ismr` (JSONL export) and streams 20 Hz telemetry over QNX `io-sock` to a zero-dependency Web Safety Workbench supporting live 4-mode fault injection.
+
+## Outcome
+
+- **14/14 live QNX 8.0 trials with 0 collisions** across Highway Cut-In (100 km/h), Wet Road + Worn Brake Pads ($\mu = 0.45, \eta = 0.55$), Urban Pedestrian (50 km/h), and 4 live fault modes (`CPU_STRESS`, `SLOW_PERCEPTION +210 ms`, `BITFLIP`, `SIGKILL`).
+- **ISO 26262 FFI proven live:** Under `AI CPU_STRESS`, the prio-40 `aeb_guard` 100 Hz loop held `p50 = 3.98 µs` and `p99 = 50.14 µs` jitter (`MsgSend` IPC `p50 = 3.20 µs`, 0 missed deadlines); `SIGKILL` watchdog respawn completed in `0.50–0.60 ms`.
+- **8.5× higher AI utilization (RTAEval):** Synergistic Reverse-Switching achieved `44.3%` AC utilization vs `5.2%` for classical Latching Simplex under identical faults while keeping collisions at 0.
+- **Dual-architecture QNX 8.0 build + Codelab:** Clean 0-warning cross-compilation for both `x86_64` (QEMU-KVM) and `ARM aarch64le` (Raspberry Pi 5), paired with an 820-line hands-on QNX 8.0 Codelab.

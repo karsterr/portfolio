@@ -1,0 +1,41 @@
+---
+schemaVersion: 1
+id: qnx-aeb-guard-tr
+slug: qnx-aeb-guard
+locale: tr
+translationGroupId: qnx-aeb-guard
+title: "QNX AEB-Guard — QNX 8.0 Üzerinde Deterministik Otomotiv Güvenlik Çekirdeği"
+summary: "100 Hz SCHED_FIFO Resource Manager, Asimetrik Gecikme-Farkındalıklı CBF, Çift Yönlü Geri-Devirli Simplex FSM ve saf C99 Edge AI MLP'sini 4 izole QNX 8.0 mikroçekirdek sürecinde birleştiren Otonom Acil Fren güvenlik mimarisi (14/14 canlı deneyde 0 çarpışma)."
+status: published
+publishedAt: "2026-12-08"
+origin: personal
+publicationApproved: false
+technologies:
+  - C99
+  - QNX 8.0 RTOS
+  - Mikroçekirdek IPC
+  - Control Barrier Functions
+  - Simplex Mimarisi
+  - QEMU-KVM
+  - Edge AI (MLP)
+  - Python
+repositoryUrl: "https://github.com/karsterr/qnx-aeb-guard"
+---
+## Problem
+
+Sinir ağı tabanlı algılama modellerinin güvenlik-kritik Otonom Acil Fren (AEB) hatlarına entegrasyonu iki temel arıza biçimiyle karşılaşıyor: öngörülemeyen işletim sistemi/algılama kuyruk gecikmeleri (*latency*) ve ıslak zemin veya aşınmış fren balatası gibi zorlu koşullarda ortaya çıkan aşırı güvenli halüsinasyonlar ya da süreç çöküşleri. Monolitik çekirdekler yoğun CPU yükü altında zaman izolasyonunu garanti etmekte zorlanırken, klasik Simplex mimarileri ilk geçici aksaklıkta yedek denetleyiciye kalıcı olarak kilitlenip (*latching*) sürüş verimini düşürüyor.
+
+## Mimari ve Yaklaşım
+
+- **4 izole QNX 8.0 mikroçekirdek süreci:** Güvenlik çekirdeği (`aeb_guard`, ayrılmış `SCHED_FIFO` öncelik 40, 100 Hz döngü), kapalı-döngü araç dinamiği (`vehicle_sim`, öncelik 25), izole Edge AI algılama (`ai_perception`, `SCHED_RR` öncelik 8) ve gözetmen (`watchdog_supervisor`) MMU korumalı ayrı kullanıcı alanı süreçlerinde koşar ve senkron `MsgSend`/`MsgReceive` IPC ile haberleşir.
+- **Asimetrik Gecikme-Farkındalıklı 1D CBF:** Sabit TTC kuralları ve ağır iteratif QP çözücüleri yerine; dinamik yol sürtünmesini ($\mu$), fren balatası aşınmasını ($\eta$), öndeki aracın asimetrik yavaşlama kapasitesini ve ölçülen IPC/aktüatör gecikmesini hesaba katan O(1) kapalı-form bariyer fonksiyonu kullanır.
+- **Recovery-Deadline ve Geri-Devirli Synergistic Simplex FSM:** Kalıcı kilitlenme yerine 3 durumlu sonlu durum makinesi (`AI_NOMINAL`, `GUARDED_BLEND`, `FAILSAFE_OVERRIDE`), 30 ms sınırlı toparlanma penceresi ve histerezis korumalı geri-devir (20 ardışık sağlıklı çerçeve + 50 ms yumuşak rampa) uygular.
+- **Hıza Uyarlanan AoI ve Fizik-Tutarlılık Kalkanı:** `ClockCycles()` tabanlı dinamik tazelik bütçesi, `offsetof` korumalı sağlama toplamı, sabit-zamanlı OOD Z-skoru ve kinematik çapraz kontrol ile `NaN` bit-flip hatalarını ve halüsinasyonları anında reddeder.
+- **UN GTR ISMR Kara Kutu ve Sıfır-Bağımlılıklı Kokpit:** Tüm durum geçişlerini kilitsiz `slog2` ve `/dev/aeb_guard_ismr` (JSONL dışa aktarım) üzerinden kaydeder; QNX `io-sock` aracılığıyla canlı 4'lü hata enjeksiyonlu Web Güvenlik Tezgâhına 20 Hz telemetri aktarır.
+
+## Sonuç
+
+- **14/14 canlı QNX 8.0 deneyinde 0 çarpışma:** Otoyol Ani Fren (100 km/s), Islak Zemin + Aşınmış Balata ($\mu = 0.45, \eta = 0.55$), Şehir İçi Yaya (50 km/s) ve 4 canlı arıza modunun (`CPU_STRESS`, `SLOW_PERCEPTION +210 ms`, `BITFLIP`, `SIGKILL`) tamamında güvenli duruş doğrulandı.
+- **Canlı ISO 26262 FFI kanıtı:** `AI CPU_STRESS` altında öncelik-40 100 Hz döngüsü `p50 = 3,98 µs` ve `p99 = 50,14 µs` jitter (`MsgSend` IPC `p50 = 3,20 µs`, 0 kaçırılan deadline) korudu; `SIGKILL` sonrası watchdog yeniden başlatma `0,50–0,60 ms` sürdü.
+- **8,5× daha yüksek AI kullanımı (RTAEval):** Aynı arıza dizisinde Synergistic Reverse-Switching `44,3%` AC kullanımına ulaşırken klasik Latching Simplex `5,2%`'de kilitli kaldı (her ikisinde 0 çarpışma).
+- **Çift mimari derleme + Codelab:** Hem `x86_64` (QEMU-KVM) hem `ARM aarch64le` (Raspberry Pi 5) için 0 uyarıyla cross-compile ve 820 satırlık uygulamalı QNX 8.0 Codelab rehberi yayımlandı.
