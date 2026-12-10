@@ -6,15 +6,15 @@ import About from './About.astro';
 import Contact from './Contact.astro';
 import { settings, text } from '../lib/site';
 import { sections, type Locale } from '../../shared/content';
-interface Props { locale: Locale; canonicalPath?: string; }
-const { locale, canonicalPath } = Astro.props;
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
 const t = text[locale];
 const projects = (await getCollection('projects')).filter((entry) => entry.data.locale === locale);
 const featured = settings.featuredProjectIds.flatMap((id) => projects.filter((entry) => entry.data.id === id));
 const selected = featured.length ? featured : projects.slice(0, 3);
 const posts = (await getCollection('posts')).filter((entry) => entry.data.locale === locale).sort((a,b) => (b.data.publishedAt || '').localeCompare(a.data.publishedAt || '')).slice(0, 2);
 ---
-<Base locale={locale} canonicalPath={canonicalPath} title={t.home} alternate={`/${locale === 'tr' ? 'en' : 'tr'}/`}>
+<Base locale={locale} title={t.home} alternate={`/${locale === 'tr' ? 'en' : 'tr'}/`}>
   <section class="hero grid gap-12 border-b border-line py-16 md:grid-cols-[1fr_240px] md:py-24">
     <div data-reveal>
       <p class="eyebrow">{t.label}</p>

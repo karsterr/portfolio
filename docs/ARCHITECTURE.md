@@ -10,13 +10,14 @@ This repository builds a bilingual (**TR / EN**) static developer portfolio usin
 2. **Pre-build validation (`scripts/prepare-content.ts` + `scripts/content-pipeline.ts`):**
    - Resolves `CONTENT_DIR` (defaults to `content/` when `content/settings.json` exists, falling back to `.local/content/` for local CMS workflows).
    - Validates all documents and `settings.json` with Zod schemas (`src/shared/content.ts`), enforcing unique IDs/slugs, translation pair integrity, non-future publication dates, explicit `publicationApproved` for Babintech entries, restricted Markdoc ASTs, and EXIF-stripped raster media via `sharp`.
-   - Generates optimized brand assets (`favicon.svg`, `apple-touch-icon.png`, `social.webp`), copies static CV PDFs (`src/assets/cv/*.pdf` -> `/cv/`), and emits Cloudflare Pages security headers (`ops/cloudflare-headers` -> `_headers`).
+   - Generates optimized brand assets (`favicon.svg`, `apple-touch-icon.png`, `social.webp`), copies static CV PDFs (`src/assets/cv/*.pdf` -> `/cv/`), and emits Cloudflare static edge rules (`ops/cloudflare-headers` -> `_headers`, `ops/cloudflare-redirects` -> `_redirects`).
 3. **Static output (`astro.config.mjs`):** Builds strictly static HTML/CSS/JS into `dist/public`. Keystatic and `@astrojs/node` are excluded from the public build.
 4. **Post-build audit (`scripts/check-public.ts`):** Verifies zero forbidden source/secret/draft leaks, same-origin `_astro/*.js` scripts only, and gzip budgets (`<= 40 KiB` JS, `<= 30 KiB` CSS).
 
 ## Deployment (Cloudflare Workers Static Assets / Pages)
 
-- **Workers config:** `wrangler.jsonc` (`assets.directory = "./dist/public"`, `html_handling = "auto-trailing-slash"`, `not_found_handling = "404-page"`)
+- **Workers config:** `wrangler.jsonc` (`assets.directory = "./dist/public"`, `html_handling = "auto-trailing-slash"`, `not_found_handling = "404-page"`, `workers_dev = false`, `preview_urls = false`)
+- **Canonical routing:** `/` and `/index.html` permanently redirect (`301`) to `/en/` via `_redirects` (and `ops/Caddyfile` for self-hosting) with no duplicate root `index.html`; `/en/` and `/tr/` emit reciprocal `hreflang` (`en`, `tr`, `x-default`) and self-referencing canonicals, while `404.html` emits `noindex, nofollow`.
 - **Build command:** `npm run build`
 - **Deploy command (Workers):** `npx wrangler deploy` *(or output directory `dist/public` on Pages)*
 - **Environment variables:**

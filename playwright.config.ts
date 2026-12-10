@@ -11,7 +11,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: [
-    ...(process.env.PORTFOLIO_BASE_URL ? [] : [{ command: 'node scripts/astro.ts preview --config astro.config.mjs --host 127.0.0.1 --port 4173 --ignore-lock', url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI }]),
+    ...(process.env.PORTFOLIO_BASE_URL ? [] : [{ command: 'node scripts/astro.ts preview --config astro.config.mjs --host 127.0.0.1 --port 4173 --ignore-lock', url: 'http://127.0.0.1:4173/en/', reuseExistingServer: !process.env.CI }]),
     { command: 'node scripts/astro.ts dev --config astro.admin.config.mjs --port 4322 --ignore-lock', url: 'http://127.0.0.1:4322/keystatic/', reuseExistingServer: !process.env.CI, env: { PUBLIC_CMS_STORAGE: 'local' } },
   ],
 });

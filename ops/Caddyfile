@@ -20,6 +20,9 @@
     @private path /admin /admin/* /keystatic /keystatic/* /api/* /.*
     respond @private 404
 
+    redir / /en/ 301
+    redir /index.html /en/ 301
+
     @assets path /_astro/*
     handle @assets {
         header Cache-Control "public, max-age=31536000, immutable"

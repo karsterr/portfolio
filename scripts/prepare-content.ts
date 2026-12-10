@@ -25,6 +25,9 @@ async function prepareStaticAssets() {
   if (await exists('ops/cloudflare-headers')) {
     await copyFile('ops/cloudflare-headers', '.generated/public/_headers');
   }
+  if (await exists('ops/cloudflare-redirects')) {
+    await copyFile('ops/cloudflare-redirects', '.generated/public/_redirects');
+  }
 }
 
 try {

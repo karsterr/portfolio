@@ -7,11 +7,13 @@ import BrandMark from '../../assets/brand/mark.svg';
 import BrandWordmark from '../../assets/brand/wordmark.svg';
 import { settings, text } from '../lib/site';
 import { sections, type Locale } from '../../shared/content';
-interface Props { locale: Locale; title: string; description?: string; alternate?: string; canonicalPath?: string; }
-const { locale, title, description = settings.intro[locale], alternate, canonicalPath } = Astro.props;
+interface Props { locale: Locale; title: string; description?: string; alternate?: string; noindex?: boolean; }
+const { locale, title, description = settings.intro[locale], alternate, noindex = false } = Astro.props;
 const t = text[locale];
 const other = locale === 'tr' ? 'en' : 'tr';
-const canonical = Astro.site ? new URL(canonicalPath || Astro.url.pathname, Astro.site) : undefined;
+const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const alternateUrl = canonical && alternate ? new URL(alternate, Astro.site) : undefined;
+const defaultUrl = canonical ? (locale === 'en' ? canonical : alternateUrl) : undefined;
 ---
 <!doctype html>
 <html lang={locale} data-theme="dark">
@@ -27,7 +29,8 @@ const canonical = Astro.site ? new URL(canonicalPath || Astro.url.pathname, Astr
     {!canonical && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonical} />}
     {canonical && <link rel="alternate" hreflang={locale} href={canonical} />}
-    {canonical && alternate && <link rel="alternate" hreflang={other} href={new URL(alternate, Astro.site)} />}
+    {alternateUrl && <link rel="alternate" hreflang={other} href={alternateUrl} />}
+    {defaultUrl && <link rel="alternate" hreflang="x-default" href={defaultUrl} />}
     {canonical && <link rel="alternate" type="application/rss+xml" title={`${settings.name} — ${t.posts}`} href={`/${locale}/rss.xml`} />}
     <meta property="og:title" content={`${title} · ${settings.name}`} />
     <meta property="og:description" content={description} />

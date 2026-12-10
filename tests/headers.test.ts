@@ -37,6 +37,24 @@ test('cloudflare-headers sets HSTS cleanly alongside core security headers', asy
   }
   assert.ok(rootHeaders.includes('X-Content-Type-Options: nosniff'));
   assert.ok(rootHeaders.includes('X-Frame-Options: DENY'));
+  assert.ok(blocks.get('/404')?.includes('X-Robots-Tag: noindex, nofollow'));
+  assert.ok(blocks.get('/404.html')?.includes('X-Robots-Tag: noindex, nofollow'));
+});
+
+test('cloudflare-redirects and wrangler.jsonc enforce canonical root redirect and disable workers.dev mirror', async () => {
+  const redirects = await readFile('ops/cloudflare-redirects', 'utf8');
+  assert.match(redirects, /^\/\s+\/en\/\s+301$/m, 'Root / must 301 redirect to /en/');
+  assert.match(redirects, /^\/index\.html\s+\/en\/\s+301$/m, '/index.html must 301 redirect to /en/');
+
+  const caddy = await readFile('ops/Caddyfile', 'utf8');
+  assert.match(caddy, /^\s*redir \/ \/en\/ 301$/m, 'Caddyfile must 301 redirect / to /en/');
+
+  const wrangler = JSON.parse(await readFile('wrangler.jsonc', 'utf8')) as {
+    workers_dev?: boolean;
+    preview_urls?: boolean;
+  };
+  assert.equal(wrangler.workers_dev, false, 'wrangler.jsonc must disable workers.dev duplicate mirror');
+  assert.equal(wrangler.preview_urls, false, 'wrangler.jsonc must disable preview_urls duplicate mirror');
 });
 
 test('project metadata stays aligned with upstream repositories', async () => {

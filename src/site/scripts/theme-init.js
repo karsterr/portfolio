@@ -1,12 +1,5 @@
 // Small, blocking, same-origin script: apply the saved theme before first paint.
 (() => {
-  if (location.pathname === '/' || location.pathname === '/index.html') {
-    let locale;
-    try { locale = localStorage.getItem('portfolio:locale'); } catch { /* Browser language remains available. */ }
-    if (locale !== 'tr' && locale !== 'en') locale = /^tr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'tr' : 'en';
-    location.replace(`/${locale}/${location.search}${location.hash}`);
-    return;
-  }
   const root = document.documentElement;
   let theme = 'dark';
   let paused = false;

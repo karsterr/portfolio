@@ -139,7 +139,7 @@ test('JavaScript kapalıyken karanlık tema ve içerik gezinmesi çalışır', a
   const context = await browser.newContext({ javaScriptEnabled: false, locale: 'tr-TR' });
   try {
     const page = await context.newPage();
-    await page.goto(new URL('/', baseURL!).href);
+    await page.goto(new URL('/en/', baseURL!).href);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('navigation', { name: 'Dil seçimi / Language' })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -150,43 +150,17 @@ test('JavaScript kapalıyken karanlık tema ve içerik gezinmesi çalışır', a
   } finally { await context.close(); }
 });
 
-test('ilk giriş birincil tarayıcı diline göre TR veya EN açar; seçim ekranı yok', async ({ browser, baseURL }) => {
-  for (const [locale, expected] of [['tr-TR', 'tr'], ['tr', 'tr'], ['en-US', 'en'], ['de-DE', 'en']]) {
-    const context = await browser.newContext({ locale });
-    try {
-      const page = await context.newPage();
-      if (locale === 'de-DE') await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { get: () => ['de-DE', 'tr-TR'] }));
-      await page.goto(new URL('/?source=test#work', baseURL!).href);
-      await expect(page).toHaveURL(new URL(`/${expected}/?source=test#work`, baseURL!).href);
-      await expect(page.locator('html')).toHaveAttribute('lang', expected!);
-      await expect(page.getByRole('navigation', { name: 'Dil seçimi / Language' })).toHaveCount(0);
-    } finally { await context.close(); }
-  }
-});
-
-test('elle dil seçimi saklanır; açık içerik URL dili otomatik değiştirilmez', async ({ browser, baseURL }) => {
+test('elle dil seçimi çalışır; açık içerik URL dili otomatik değiştirilmez', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ locale: 'en-US' });
   try {
     const page = await context.newPage();
-    await page.goto(new URL('/', baseURL!).href);
+    await page.goto(new URL('/en/', baseURL!).href);
     await expect(page).toHaveURL(new URL('/en/', baseURL!).href);
     await page.getByRole('link', { name: 'Türkçe', exact: true }).click();
     await expect(page).toHaveURL(new URL('/tr/', baseURL!).href);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('portfolio:locale'))).toBe('tr');
-    await page.goto(new URL('/', baseURL!).href);
-    await expect(page).toHaveURL(new URL('/tr/', baseURL!).href);
     await page.goto(new URL('/en/articles/why-start-static/', baseURL!).href);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  } finally { await context.close(); }
-});
-
-test('depolama engelliyken kök giriş tarayıcı dilini kullanır', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ locale: 'tr-TR' });
-  try {
-    await context.addInitScript(() => { Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError'); }; });
-    const page = await context.newPage();
-    await page.goto(new URL('/', baseURL!).href);
-    await expect(page).toHaveURL(new URL('/tr/', baseURL!).href);
   } finally { await context.close(); }
 });
 
