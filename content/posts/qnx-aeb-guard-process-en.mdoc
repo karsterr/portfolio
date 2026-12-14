@@ -1,0 +1,70 @@
+---
+schemaVersion: 1
+id: post-qnx-aeb-guard-process-en
+slug: building-qnx-aeb-guard-human-and-ai-workflow
+locale: en
+translationGroupId: post-qnx-aeb-guard-process
+title: "Building QNX AEB-Guard: What Actually Happened Across Human and AI Engineering"
+summary: "A grounded account of building a 4-process QNX 8.0 automotive safety kernel with an AI engineering partner, covering literature triage, task boundaries, Devpost feedback, Wayland capture failures, and real-time verification."
+status: published
+publishedAt: "2026-12-14"
+origin: personal
+publicationApproved: false
+technologies:
+  - QNX 8.0 RTOS
+  - C99
+  - QEMU-KVM
+  - Control Barrier Functions
+  - Microkernel IPC
+  - Python
+  - AI Engineering
+repositoryUrl: "https://github.com/karsterr/qnx-aeb-guard"
+demoUrl: "https://youtu.be/QZpxDdxH7ck"
+---
+## Starting with a Real Microkernel Instead of a Mockup
+
+When I entered the QNX Global Hackathon 2026, the easiest path would have been a Python simulation wrapped in a slide deck. I wanted to avoid that. If a project claims to solve real-time automotive safety problems on QNX 8.0, it should compile with `qcc`, boot inside QNX 8.0, and survive fault injection under real microkernel scheduling.
+
+Before writing application code, I deployed the QNX SDP 8.0 Non-Commercial toolchain on Linux and verified clean zero-warning cross-compilation for both `x86_64` and `ARM aarch64le`. In parallel, I ran a structured literature review across 81 peer-reviewed papers and standards published between 2019 and 2026, archiving 52 open-access PDFs. That triage narrowed the project to four documented failure modes in neural Autonomous Emergency Braking pipelines: permanent latching in classical Simplex architectures, perception tail-latency attacks, wet-road and worn-pad plant-model mismatch, and silent numeric bit-flips or overconfident hallucinations.
+
+Those four failure modes dictated the architecture of [QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard). Instead of a single binary, the system splits into four isolated C99 processes with strict priority tiers on QNX 8.0: `aeb_guard` running its 100 Hz control loop as `SCHED_FIFO` at priority `40f`, `vehicle_sim` at `SCHED_FIFO` priority `25f`, `ai_perception` at `SCHED_RR` priority `8r`, and `watchdog_supervisor` at priority `10r`. They exchange state over synchronous `MsgSend` and `MsgReceive` microkernel IPC, while the safety kernel computes an `O(1)` closed-form Asymmetric Delay-Aware Control Barrier Function rather than an iterative QP solver.
+
+## How the Human and AI Engineering Workflow Split
+
+I built this project alongside an AI engineering partner, and the honest version of that workflow looks different from both hype and skepticism. Progress came from drawing a sharp boundary between what I owned and what I delegated.
+
+From my side, I owned architectural judgment, QNX licensing and QEMU-KVM bring-up, scope cuts, hardware and VM execution checks, and every final engineering claim. Whenever a proposed feature threatened determinism or dragged in heavy dependencies, I rejected it. The telemetry bridge stayed pure Python standard library, the Web Safety Workbench stayed a single dependency-free HTML5 interface, and the core stayed pure C99.
+
+From the AI partner's side, the leverage concentrated in three concrete areas:
+
+1. **Literature indexing and traceability.** Turning 52 PDFs into a searchable index, structured bibliography, and clear mapping from paper findings to C99 checks took hours instead of several days.
+2. **Cross-stack iteration speed.** Moving between C99 Resource Manager boilerplate, dual-target `Makefile` rules, Python SSE telemetry bridging, and the cockpit UI in tight loops kept momentum high without losing consistency across protocol structs.
+3. **Adversarial review and documentation.** Asking the AI to challenge struct checksum offsets, hysteresis thresholds, and onboarding gaps surfaced real bugs early and helped produce an 820-line standalone Codelab in `docs/CODELAB.md`.
+
+The friction appeared right at the boundary between generated code and real execution. An AI model can emit clean-looking QNX Resource Manager code and plausible-sounding latency tables, yet it cannot verify `qcc` headers against a local SDP 8.0 installation, feel how QEMU-KVM behaves under load, or confirm that a live dashboard actually reflects packets leaving `io-sock`. Every design decision had to be compiled, deployed into the running VM, and tested directly.
+
+## The Turning Point: Early Submission, Live Footage Feedback, and a Broken Portal
+
+Five days ahead of the deadline, I submitted the project to Devpost with an architecture walkthrough video, static cockpit captures, and benchmark charts. Submitting early turned out to be the single most valuable scheduling decision of the entire build.
+
+A hackathon organizer reviewed the entry early and left direct feedback: the submission needed live footage of QNX 8.0 actually running rather than an architecture overview alone. Because I had not waited until the final evening, I had room to respond properly instead of rushing a fragile recording.
+
+Even then, recording the live proof hit an unexpected Linux desktop failure. After a recent Qt 6.12 update on my Fedora workstation, OBS Studio's Wayland PipeWire screen capture portal refused to initialize. Debugging a broken compositor portal has nothing to do with automotive safety, yet it blocked the entire deliverable until fixed. Tracing the version mismatch and restarting `plasma-xdg-desktop-portal-kde` brought PipeWire capture back online.
+
+With capture working, I recorded a real 1080p60 split-screen session showing the live QNX 8.0 QEMU-KVM console next to the interactive Web Safety Workbench. I also chose to drop synthesized narration for this live demo. I recorded seven voice segments myself, cleaned and leveled the audio to `-15.2 LUFS`, and published the 2-minute 40-second live walkthrough on YouTube at [youtu.be/QZpxDdxH7ck](https://youtu.be/QZpxDdxH7ck), keeping the earlier architecture video intact alongside it.
+
+## What AI Accelerates and What Still Requires Hands-On Discipline
+
+Working in this pair mode on an RTOS project reinforced two practical lessons.
+
+First, AI is genuinely effective at compressing the distance between research and a testable multi-process baseline. Scaffolding IPC headers, writing host-side C99 unit tests, drafting reproducible benchmark scripts, and structuring clear documentation all moved noticeably faster.
+
+Second, embedded and systems verification still depends completely on hands-on execution discipline. None of the final metrics came from static reasoning or offline estimates. They came from booting the QNX 8.0 target and injecting real faults:
+
+- `0` collisions across `14/14` live QNX 8.0 trials covering highway cut-in, wet pavement with worn brake pads, urban pedestrian pop-out, and four fault modes.
+- `3.98 µs` median and `50.14 µs` p99 loop jitter on the priority-40 `100 Hz` safety kernel with `0` missed `10 ms` deadlines while `ai_perception` ran under `CPU_STRESS`.
+- `3.20 µs` median synchronous `MsgSend` IPC round-trip latency measured with hardware `ClockCycles()`.
+- `0.50` to `0.60 ms` `SIGKILL` respawn recovery handled by `watchdog_supervisor` with no braking interruption.
+- `44.3%` AI utilization under Synergistic Reverse-Switching versus `5.2%` under classical Latching Simplex across identical fault runs.
+
+The best way to work with an AI engineering partner on systems code is to use it to widen your bandwidth on research, scaffolding, and review, while keeping architecture, target execution, latency measurement, and live proof firmly in your own hands.

@@ -1,0 +1,70 @@
+---
+schemaVersion: 1
+id: post-qnx-aeb-guard-process-tr
+slug: qnx-aeb-guard-gelistirme-sureci-insan-ve-yapay-zeka-is-birligi
+locale: tr
+translationGroupId: post-qnx-aeb-guard-process
+title: "QNX AEB-Guard Geliştirme Süreci: İnsan ve Yapay Zeka İş Birliğinde Gerçekte Ne Oldu?"
+summary: "4 süreçli QNX 8.0 otomotiv güvenlik çekirdeğini bir yapay zeka mühendislik ortağıyla geliştirirken literatür taraması, iş bölümü, Devpost geri bildirimi, Wayland kayıt arızası ve canlı doğrulama sürecinin dürüst bir özeti."
+status: published
+publishedAt: "2026-12-14"
+origin: personal
+publicationApproved: false
+technologies:
+  - QNX 8.0 RTOS
+  - C99
+  - QEMU-KVM
+  - Control Barrier Functions
+  - Mikroçekirdek IPC
+  - Python
+  - Yapay Zeka Mühendisliği
+repositoryUrl: "https://github.com/karsterr/qnx-aeb-guard"
+demoUrl: "https://youtu.be/QZpxDdxH7ck"
+---
+## Slayt Taslağı Yerine Gerçek Mikroçekirdekle Başlamak
+
+QNX Global Hackathon 2026 sürecinde en kolay yol, bir Python simülasyonu yazıp bunu mimari slaytlarla sunmak olurdu. Bundan bilinçli olarak kaçındım. Bir proje QNX 8.0 üzerinde gerçek zamanlı otomotiv güvenliği problemini çözdüğünü iddia ediyorsa `qcc` ile derlenmeli, QNX 8.0 içinde açılmalı ve gerçek mikroçekirdek zamanlaması altında hata enjeksiyonundan sağ çıkmalıdır.
+
+Uygulama koduna geçmeden önce Linux ortamına QNX SDP 8.0 Non-Commercial araç zincirini kurdum; hem `x86_64` hem de `ARM aarch64le` hedefleri için sıfır uyarılı çapraz derlemeyi doğruladım. Aynı anda 2019 ile 2026 arasında yayımlanmış 81 hakemli makale ve standart üzerinde düzenli bir literatür taraması yürütüp 52 açık erişimli PDF'yi arşivledim. Bu eleme, sinir ağı tabanlı Otonom Acil Fren hatlarındaki dört somut arıza biçimini netleştirdi: klasik Simplex mimarisinde kalıcı kilitlenme, algılama kuyruk gecikmesi saldırıları, ıslak zemin ve aşınmış balatada model uyuşmazlığı, sessiz sayısal bit-flip hataları ve aşırı güvenli halüsinasyonlar.
+
+[QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard) mimarisini doğrudan bu dört arıza biçimi şekillendirdi. Tek bir yürütülebilir dosya yerine sistem, QNX 8.0 üzerinde kesin öncelik katmanlarına ayrılmış dört izole C99 sürecine bölündü: 100 Hz güvenlik döngüsünü `SCHED_FIFO` ile `40f` önceliğinde koşan `aeb_guard`, `25f` önceliğinde `vehicle_sim`, `SCHED_RR` ile `8r` önceliğinde `ai_perception` ve `10r` önceliğinde `watchdog_supervisor`. Süreçler senkron `MsgSend` ve `MsgReceive` mikroçekirdek IPC çağrılarıyla haberleşiyor; güvenlik çekirdeği ise iteratif QP çözücü yerine `O(1)` kapalı-form Asimetrik Gecikme-Farkındalıklı Control Barrier Function hesaplıyor.
+
+## İnsan ve Yapay Zeka Arasında İş Bölümü Nasıl Yürüdü?
+
+Bu projeyi bir yapay zeka mühendislik ortağıyla birlikte geliştirdim. Sürecin gerçek görünümü ne abartılı vaatlere ne de bütünüyle şüpheci yaklaşımlara benziyor. İlerlemeyi sağlayan şey, benim üstlendiğim sorumluluklarla delege ettiğim işler arasındaki net sınır oldu.
+
+Kendi tarafımda mimari kararları, QNX lisans kurulumunu, QEMU-KVM sanal makine ayağa kaldırmasını, kapsam kırpmalarını, tüm hedef ortam testlerini ve son mühendislik iddialarının doğruluğunu üstlendim. Önerilen bir özellik determinizmi tehdit ettiğinde veya gereksiz bağımlılık getirdiğinde onu eledim. Telemetri köprüsü saf Python standart kütüphanesinde, Web Güvenlik Tezgâhı tek dosyalık bağımlılıksız HTML5 arayüzünde, çekirdek ise saf C99 çizgisinde kaldı.
+
+Yapay zeka ortağı tarafında ise verim özellikle üç noktada toplandı:
+
+1. **Literatür indeksleme ve izlenebilirlik.** 52 PDF dosyasını aranabilir bir dizine, düzenli kaynakçaya ve makale bulgularından doğrudan C99 kontrollerine uzanan bir eşleşmeye dönüştürmek günler yerine saatler sürdü.
+2. **Katmanlar arası hızlı yineleme.** C99 Resource Manager iskeleti, çift hedefli `Makefile` kuralları, Python SSE telemetri köprüsü ve kokpit arayüzü arasında hızlı döngülerle ilerlerken protokol yapılarındaki tutarlılığı korumak kolaylaştı.
+3. **Karşıt gözden geçirme ve dokümantasyon.** Yapı sağlama toplamı ofsetlerini, histerezis eşiklerini ve kurulum eksiklerini sorgulatmak hataları erken yakaladı; ayrıca `docs/CODELAB.md` içindeki 820 satırlık uygulamalı Codelab rehberinin hazırlanmasını hızlandırdı.
+
+Asıl sürtünme, üretilen kod ile gerçek çalışma ortamı arasındaki sınırda ortaya çıktı. Bir yapay zeka modeli sözdizimi düzgün QNX Resource Manager kodu ve kulağa tutarlı gelen gecikme tabloları yazabilir; ancak yerel SDP 8.0 başlık dosyalarını gerçekten derleyemez, QEMU-KVM yük altındaki davranışını hissedemez veya `io-sock` üzerinden canlı paket aktığını doğrulayamaz. Her kararın derlenip çalışan sanal makineye aktarılması ve doğrudan test edilmesi gerekti.
+
+## Kırılma Noktası: Erken Teslim, Organizatör Geri Bildirimi ve Bozulan Kayıt Portalı
+
+Son teslim tarihinden beş gün önce projeyi mimari tanıtım videosu, kokpit ekran görüntüleri ve kıyaslama grafikleriyle Devpost'a teslim ettim. Erken teslim etmek tüm süreçteki en doğru takvim kararı oldu.
+
+Bir hackathon organizatörü teslimi erken inceleyip doğrudan geri bildirim paylaştı: videoda yalnızca mimari özet değil, QNX 8.0'ın canlı çalıştığını gösteren ekran görüntüsü gerekiyordu. Teslimi son akşama bırakmadığım için acele bir kayıt almak yerine işi temizce çözmeye zamanım kaldı.
+
+Buna rağmen canlı kayıt aşamasında beklenmedik bir Linux masaüstü arızasıyla karşılaştım. Fedora iş istasyonumdaki yakın tarihli Qt 6.12 güncellemesi sonrası OBS Studio'nun Wayland PipeWire ekran yakalama portalı başlatılamadı. Bozulan bir masaüstü portalını ayıklamanın otomotiv güvenliğiyle ilgisi yoktu ama çözülene kadar tüm çıktıyı kilitledi. Sürüm uyumsuzluğunu tespit edip `plasma-xdg-desktop-portal-kde` servisini yeniden başlatınca PipeWire yakalama tekrar çalıştı.
+
+Kayıt akışı düzelince canlı QNX 8.0 QEMU-KVM terminalini ve etkileşimli Web Güvenlik Tezgâhını yan yana gösteren gerçek bir 1080p60 bölünmüş ekran kaydı aldım. Bu canlı demoda sentetik seslendirme yerine kendi sesimi kullanmaya karar verdim. Yedi sahnelik ses kaydını temizleyip `-15.2 LUFS` seviyesine dengeledim ve 2 dakika 40 saniyelik canlı demoyu [youtu.be/QZpxDdxH7ck](https://youtu.be/QZpxDdxH7ck) adresinde yayımladım; önceki mimari tanıtım videosunu da silmeden yanında tuttum.
+
+## Yapay Zekanın Hızlandırdıkları ve Hala İnsan Disiplini İsteyenler
+
+Bir RTOS projesinde bu iş birliği düzeniyle çalışmak iki pratik dersi pekiştirdi.
+
+İlk olarak, yapay zeka literatür taraması ile test edilebilir çok süreçli bir temel arasındaki mesafeyi ciddi biçimde kısaltıyor. IPC başlıklarının iskeletini kurmak, host tarafı C99 birim testleri yazmak, tekrarlanabilir kıyaslama betikleri hazırlamak ve teknik dokümantasyonu düzenlemek gözle görülür biçimde hızlandı.
+
+İkinci olarak, gömülü ve sistem mühendisliğinde doğrulama hala bütünüyle uygulamalı disiplin istiyor. Nihai metriklerin hiçbiri statik akıl yürütmeden veya çevrimdışı tahminden gelmedi; hepsi gerçek QNX 8.0 hedefini açıp canlı arıza enjekte ederek ölçüldü:
+
+- Otoyol ani freni, ıslak zemin ile aşınmış balata, şehir içi yaya çıkışı ve dört canlı arıza modunu kapsayan `14/14` QNX 8.0 deneyinde `0` çarpışma.
+- `ai_perception` süreci `CPU_STRESS` altındayken `40f` öncelikli `100 Hz` güvenlik çekirdeğinde `3,98 µs` medyan ve `50,14 µs` p99 döngü sapması, `0` kaçırılan `10 ms` zaman sınırı.
+- Donanım `ClockCycles()` sayacıyla ölçülen `3,20 µs` medyan senkron `MsgSend` IPC gidiş-dönüş gecikmesi.
+- `watchdog_supervisor` tarafından fren kesintisi olmadan `0,50` ile `0,60 ms` arasında tamamlanan `SIGKILL` yeniden başlatma toparlanması.
+- Aynı arıza dizisi altında klasik Latching Simplex için `%5,2` düzeyinde kalan AI kullanımının Synergistic Reverse-Switching ile `%44,3` seviyesine çıkması.
+
+Sistem kodunda bir yapay zeka ortağıyla çalışmanın en sağlıklı yolu, araştırma, iskelet kurma ve gözden geçirme kapasitesini genişletmek; mimari kararları, hedef ortam yürütmesini, gecikme ölçümünü ve canlı kanıtı ise doğrudan kendi elinizde tutmaktır.

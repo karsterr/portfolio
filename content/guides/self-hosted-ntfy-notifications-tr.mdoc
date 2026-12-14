@@ -1,0 +1,188 @@
+---
+schemaVersion: 1
+id: guide-self-hosted-ntfy-tr
+slug: self-hosted-ntfy-bildirim-mimarisi-ve-saha-dersleri
+locale: tr
+translationGroupId: guide-self-hosted-ntfy
+title: "Self-Hosted ntfy Bildirim Mimarisi ve Saha Dersleri"
+summary: "Loopback HTTPS arkasında self-hosted ntfy kurulumu, aciliyete göre topic ayrımı, rootless systemd zamanlayıcılarıyla bildirim otomasyonu ve bildirim arızalarını izole etme rehberi."
+status: published
+publishedAt: "2026-12-14"
+origin: personal
+publicationApproved: false
+technologies:
+  - ntfy
+  - Docker
+  - systemd
+  - Tailscale
+  - Python
+  - GNU/Linux
+---
+## Neden Self-Hosted `ntfy`?
+
+Zamanlanmış otomasyon betikleri, yedekleme işleri veya hafif ev laboratuvarı izleyicileri çalıştırırken telefona güvenilir anlık bildirim göndermek çoğu zaman kapalı mesajlaşma botlarına veya ücretli SaaS servislerine bağımlılık yaratır. Self-hosted `ntfy` bu bağımlılığı ortadan kaldırır. Sunucu yaklaşık 20 MB RAM ile çalışır, `curl` veya herhangi bir dilin standart kütüphanesinden gelen düz HTTP `POST` isteklerini kabul eder; kanallar, saklama süresi ve ağ erişimi bütünüyle sizin kontrolünüzde kalır.
+
+`ntfy` servisini günlük otomasyonlarda kullanmak, hızlı başlangıç belgelerinde pek görünmeyen operasyonel ayrıntıları da ortaya çıkarır. Bu rehberde güvenli loopback kurulumunu, erişim denetimini, topic hijyenini, rootless `systemd --user` zamanlayıcılarını ve sahada karşılaşılan bir hata izolasyonu dersini ele alıyorum.
+
+## 1. Loopback Üzerine Bağlama ve Özel HTTPS Sonlandırma
+
+Kimlik doğrulamasız bir `ntfy` konteynerini asla doğrudan `0.0.0.0` arayüzünde yayınlamayın. Konteyneri yalnızca `127.0.0.1` adresine bağlayarak yerel ağdan ve internetten doğrudan erişilemez hale getirin; ardından `tailscale serve` gibi özel bir mesh VPN vekili veya Caddy gibi bir ters vekil üzerinden HTTPS ile sunun.
+
+`docker-compose.yml`:
+
+```yaml
+services:
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: ntfy
+    command: serve
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8108:80"
+    volumes:
+      - ./etc:/etc/ntfy
+      - ./cache:/var/cache/ntfy
+```
+
+Loopback portunu Tailscale üzerinden özel HTTPS olarak açın:
+
+```sh
+tailscale serve --bg --https=8443 http://127.0.0.1:8108
+```
+
+Sunucunuz yalnızca kendi cihazlarınıza kapalı bir mesh ağının dışından erişilebiliyorsa veya aynı makinede birden fazla servis çalışıyorsa, topic kanallarının herkese açık yazılabilir kalmaması için `etc/server.yml` içinde kimlik doğrulamayı etkinleştirin:
+
+```yaml
+base-url: "https://ntfy.example.ts.net:8443"
+behind-proxy: true
+auth-file: "/var/cache/ntfy/user.db"
+auth-default-access: "deny-all"
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+```
+
+Konteyner içinde `ntfy user add` ve `ntfy token add` komutlarıyla kapsamlı bir erişim belirteci üretip bunu betiklere gömmek yerine `0600` izinli bir ortam dosyasında saklayın.
+
+## 2. Kanalları Araca Göre Değil Aciliyete Göre Ayırın
+
+Tüm sunucu alarmlarını, iş özetlerini ve düzenli hatırlatmaları tek bir kanalda toplamak kısa sürede bildirim körlüğü yaratır. Bir hafta içinde kritik arıza uyarıları da olağan durum mesajlarıyla aynı göründüğü için gözden kaçmaya başlar.
+
+Kanalları beklenen müdahale hızına ve ses önceliğine göre ayırın:
+
+- `ops-alerts`: yüksek öncelikli servis kesintileri, disk doluluk eşikleri veya sıcaklık uyarıları. Telefonun sesli uyarması için `Priority: high` veya `urgent` kullanın.
+- `pipeline-digest`: gün içinde uygun bir zamanda incelenecek zamanlanmış iş özetleri. `Priority: default` yeterlidir.
+- `daily-check`: düşük öncelikli veya sessiz tekrar eden hatırlatmalar. `Priority: low` veya `min` başlığıyla gönderip mobilde bu kanalın sesini kapatın.
+
+`curl` ile düzenli bir bildirim göndermek için dört başlık yeterlidir:
+
+```sh
+curl -fsS --max-time 5 \
+  -H "Authorization: Bearer ${NTFY_TOKEN}" \
+  -H "Title: Disk kullanim esigi asildi" \
+  -H "Priority: high" \
+  -H "Tags: warning" \
+  -d "worker-01 uzerindeki kok dosya sistemi yuzde 85 sinirini gecti." \
+  "https://ntfy.example.ts.net:8443/ops-alerts"
+```
+
+## 3. Zamanlanmış Bildirimleri Rootless `systemd --user` ile Sürün
+
+Tekrarlayan kontroller ve hatırlatmalar için `root` yetkili `cron` satırları veya ağır iş akışı motorları kurmaya gerek yoktur. Rootless `systemd --user` zamanlayıcısıyla tetiklenen küçük ve durumsuz bir betik, `journalctl --user` üzerinden temiz günlükleme, dar yetki alanı ve okunabilir takvim tanımı sağlar.
+
+Önce oturum kapalıyken de zamanlayıcıların çalışması için kalıcı kullanıcı oturumunu etkinleştirin:
+
+```sh
+sudo loginctl enable-linger "$USER"
+```
+
+`~/.config/systemd/user/daily-check.service` dosyasını oluşturun:
+
+```ini
+[Unit]
+Description=Zamanlanmis dusuk oncelikli kontrol bildirimi
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/ntfy-worker/env
+ExecStart=%h/scripts/send_check.py
+```
+
+`~/.config/systemd/user/daily-check.timer` dosyasını ekleyin:
+
+```ini
+[Unit]
+Description=Gunluk kontrolu 09:00 ve 18:00 saatlerinde calistir
+
+[Timer]
+OnCalendar=*-*-* 09:00,18:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Zamanlayıcıyı etkinleştirin:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now daily-check.timer
+systemctl --user list-timers
+```
+
+## 4. Saha Dersi: Bildirim Arızalarını Ana İş Akışından İzole Edin
+
+`ntfy` çok aşamalı bir otomasyon hattının içine eklendiğinde gerçek bir arıza biçimi kısa sürede kendini gösterir. Veri toplayan, yerel SQLite veritabanını güncelleyen, `ntfy` özeti atan, e-posta raporu gönderen ve en sonda uptime heartbeat sinyali yollayan bir Python işi düşünün.
+
+`ntfy` çağrısı kendi `try/except` bloğuna ve kısa bir HTTP zaman aşımına sahip değilse, anlık bir konteyner yeniden başlaması veya vekil sunucu yenilemesi kritik olmayan bir bildirim adımını yakalanmamış bir istisnaya çevirir. Tüm ana iş çöker; e-posta özeti gönderilmez ve uptime heartbeat sinyali hiç ulaşmaz.
+
+Bunun yanında ikinci ve daha sessiz bir tuzak daha vardır. E-posta özeti gibi bağımsız bir sonraki adımı, isteğe bağlı `ntfy` fonksiyonunun döndürdüğü bildirim sayısına bağlamayın. Test veya geçiş ortamında `NTFY_URL` bilerek boş bırakıldığında, `ntfy` adımının boş liste dönmesi sonraki e-posta adımının hiç kayıt yokmuş gibi sessizce atlanmasına yol açmamalıdır.
+
+Bildirim istemcisini izole, kısa zaman aşımlı ve ana akışı bozmayacak biçimde yazın:
+
+```python
+import logging
+import os
+import urllib.error
+import urllib.request
+
+logger = logging.getLogger(__name__)
+
+
+def send_ntfy(topic: str, title: str, message: str, priority: str = "default") -> bool:
+    base_url = os.environ.get("NTFY_BASE_URL", "").rstrip("/")
+    token = os.environ.get("NTFY_TOKEN", "")
+    if not base_url:
+        logger.info("NTFY_BASE_URL tanimli degil; push bildirimi atlaniyor.")
+        return False
+
+    headers = {
+        "Title": title,
+        "Priority": priority,
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    req = urllib.request.Request(
+        f"{base_url}/{topic}",
+        data=message.encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            return 200 <= resp.status < 300
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        logger.warning("%s kanali icin ntfy gonderimi basarisiz: %s", topic, exc)
+        return False
+```
+
+Bu desenle çağıran kod uyarıyı günlüğe yazar ve diğer bağımsız çıkış adımlarını kesintisiz çalıştırmaya devam eder.
+
+## 5. Mobil Teslim Güvenilirliği Kontrol Listesi
+
+Sunucunun sağlıklı çalışması zincirin yalnızca yarısıdır. Gerçek kesintilerde self-hosted bildirimlere güvenmeden önce mobil tarafı da doğrulayın:
+
+1. **Agresif pil kısıtlamalarını kapatın.** Android üzerinde `ntfy` uygulamasını pil optimizasyonundan hariç tutarak ekran kapandıktan sonra Doze modunun arka plan dinleyicisini durdurmasını engelleyin.
+2. **Ağınıza uygun taşıma katmanını seçin.** Özel bir mesh VPN içinde kalıcı WebSocket bağlantıları dış aktarım sunucularına bağımlı olmadan kararlı çalışır. Telefondaki diğer uygulamaların da aynı self-hosted kanalı paylaşmasını istiyorsanız istemcide UnifiedPush yapısını etkinleştirin.
+3. **Kanal bazlı bildirim profillerini ayırın.** Android bildirim kanallarını her topic için ayrı ayarlayarak `ops-alerts` sesli uyarırken `daily-check` kanalının sessiz kalmasını sağlayın.
+4. **Her güncellemeden sonra uçtan uca test edin.** Docker yükseltmesi, ters vekil port değişikliği veya token yenilemesi sonrasında sunucudan düşük öncelikli bir test `POST` isteği atın ve yalnızca HTTP `200` yanıtına bakmak yerine ekran kilitliyken bildirimin telefona düştüğünü doğrulayın.

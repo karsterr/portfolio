@@ -1,0 +1,188 @@
+---
+schemaVersion: 1
+id: guide-self-hosted-ntfy-en
+slug: self-hosted-ntfy-notification-architecture
+locale: en
+translationGroupId: guide-self-hosted-ntfy
+title: "Self-Hosted ntfy Notification Architecture and Production Field Lessons"
+summary: "A reusable guide to deploying self-hosted ntfy behind loopback HTTPS, separating alert topics cleanly, driving scheduled nudges with rootless systemd timers, and isolating notification failures."
+status: published
+publishedAt: "2026-12-14"
+origin: personal
+publicationApproved: false
+technologies:
+  - ntfy
+  - Docker
+  - systemd
+  - Tailscale
+  - Python
+  - GNU/Linux
+---
+## Why Self-Host `ntfy`
+
+If you run automated scripts, backup jobs, or lightweight homelab monitors, getting reliable push alerts to your phone usually pulls you toward proprietary messaging bots or hosted SaaS plans. Self-hosting `ntfy` avoids that trade-off. The server runs in roughly 20 MB of RAM, accepts plain HTTP `POST` requests from `curl` or any language standard library, and leaves you in control of topics, retention, and network exposure.
+
+Running `ntfy` in daily automation also surfaces operational details that rarely show up in quickstart snippets. This guide covers a clean loopback deployment, access control, topic hygiene, rootless `systemd --user` timers, and a failure-isolation lesson learned in production.
+
+## 1. Bind to Loopback and Terminate TLS Privately
+
+Never publish an unauthenticated `ntfy` container directly on `0.0.0.0`. Bind the container strictly to `127.0.0.1` so it is unreachable from the local network or public internet, then expose it over HTTPS through a private mesh VPN proxy such as `tailscale serve` or a reverse proxy like Caddy.
+
+`docker-compose.yml`:
+
+```yaml
+services:
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: ntfy
+    command: serve
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8108:80"
+    volumes:
+      - ./etc:/etc/ntfy
+      - ./cache:/var/cache/ntfy
+```
+
+Expose the loopback port privately over HTTPS with Tailscale:
+
+```sh
+tailscale serve --bg --https=8443 http://127.0.0.1:8108
+```
+
+If your instance is reachable outside a strictly private device mesh, or if multiple services share the host, configure `etc/server.yml` with explicit authentication so topics are not world-writable:
+
+```yaml
+base-url: "https://ntfy.example.ts.net:8443"
+behind-proxy: true
+auth-file: "/var/cache/ntfy/user.db"
+auth-default-access: "deny-all"
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+```
+
+Create a dedicated publisher token inside the container using `ntfy user add` and `ntfy token add`, then store that token in a `0600` environment file rather than hardcoding it in scripts.
+
+## 2. Design Topics by Urgency, Not by Tool
+
+Dumping every server alert, job summary, and recurring reminder into one topic guarantees alert fatigue. Within a week, you stop reading critical warnings because they look identical to routine status messages.
+
+Split topics by expected action and interruption level:
+
+- `ops-alerts`: high-priority service downtime, disk threshold warnings, or thermal alarms. Use `Priority: high` or `urgent` so the phone rings through.
+- `pipeline-digest`: medium-priority summaries from scheduled jobs that you want to inspect later in the day. Use `Priority: default`.
+- `daily-check`: low-priority or silent recurring prompts. Use `Priority: low` or `min` and configure the topic on mobile with muted sound so it appears quietly in the shade.
+
+Sending a structured notification with `curl` takes four headers:
+
+```sh
+curl -fsS --max-time 5 \
+  -H "Authorization: Bearer ${NTFY_TOKEN}" \
+  -H "Title: Disk usage threshold reached" \
+  -H "Priority: high" \
+  -H "Tags: warning" \
+  -d "Root filesystem on worker-01 crossed 85 percent." \
+  "https://ntfy.example.ts.net:8443/ops-alerts"
+```
+
+## 3. Drive Scheduled Notifications with Rootless `systemd --user`
+
+For recurring checks or scheduled reminders, avoid root `cron` jobs and heavy workflow orchestrators. A small stateless script triggered by a rootless `systemd --user` timer gives you per-unit logging through `journalctl --user`, isolated permissions, and clean calendar schedules.
+
+First enable lingering so user timers continue running without an active login session:
+
+```sh
+sudo loginctl enable-linger "$USER"
+```
+
+Create `~/.config/systemd/user/daily-check.service`:
+
+```ini
+[Unit]
+Description=Send scheduled low-priority check notification
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/ntfy-worker/env
+ExecStart=%h/scripts/send_check.py
+```
+
+Create `~/.config/systemd/user/daily-check.timer`:
+
+```ini
+[Unit]
+Description=Run daily check at 09:00 and 18:00
+
+[Timer]
+OnCalendar=*-*-* 09:00,18:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Reload and enable the timer:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now daily-check.timer
+systemctl --user list-timers
+```
+
+## 4. Production Lesson: Isolate Notification Failures from Upstream Jobs
+
+One real failure mode shows up quickly when `ntfy` is embedded inside a multi-stage automation pipeline. Suppose a scheduled Python job scrapes data, writes a local SQLite database, pushes a summary to `ntfy`, emails a digest, and finishes by pinging an uptime heartbeat monitor.
+
+If the `ntfy` helper runs without its own `try/except` block and a tight HTTP timeout, a momentary container restart or proxy reload turns a non-critical push notification into an unhandled exception. The entire job crashes before the email digest is sent and before the uptime heartbeat fires.
+
+There is a second, subtler trap as well. Never gate an independent downstream sink, such as an email digest, on the return count of an optional `ntfy` call. If `NTFY_URL` is intentionally left unset in a test or staging environment, returning an empty list from the `ntfy` step should not cause the email step to think zero items exist.
+
+Keep the notification client isolated, bounded in latency, and side-effect safe:
+
+```python
+import logging
+import os
+import urllib.error
+import urllib.request
+
+logger = logging.getLogger(__name__)
+
+
+def send_ntfy(topic: str, title: str, message: str, priority: str = "default") -> bool:
+    base_url = os.environ.get("NTFY_BASE_URL", "").rstrip("/")
+    token = os.environ.get("NTFY_TOKEN", "")
+    if not base_url:
+        logger.info("NTFY_BASE_URL is unset; skipping push notification.")
+        return False
+
+    headers = {
+        "Title": title,
+        "Priority": priority,
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    req = urllib.request.Request(
+        f"{base_url}/{topic}",
+        data=message.encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            return 200 <= resp.status < 300
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        logger.warning("ntfy delivery failed for topic %s: %s", topic, exc)
+        return False
+```
+
+With this pattern, the caller logs the warning and continues executing independent sinks cleanly.
+
+## 5. Mobile Delivery Reliability Checklist
+
+A healthy server is only half of the path. Before relying on self-hosted push alerts for real incidents, verify the mobile side systematically:
+
+1. **Disable aggressive battery restrictions.** On Android, set the `ntfy` app to unrestricted background battery usage so Doze mode does not suspend its listener after the screen locks.
+2. **Pick the right transport for your network.** Inside a private mesh VPN, persistent WebSockets work reliably without routing traffic through external push relays. If you also want other apps on the phone to share the same self-hosted push channel, configure UnifiedPush in the mobile client.
+3. **Check per-topic notification channels.** Configure Android notification channels per topic so `ops-alerts` can make sound while `daily-check` stays silent.
+4. **Test end-to-end after proxy or container updates.** Send a low-priority test `POST` from the host after upgrading Docker, changing reverse-proxy ports, or rotating tokens, and confirm arrival on a locked screen rather than assuming HTTP `200` on the server implies mobile delivery.
