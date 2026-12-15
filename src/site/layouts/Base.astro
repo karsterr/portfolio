@@ -3,7 +3,6 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import themeBootstrap from '../scripts/theme-init.js?url';
 import AmbientBackground from '../components/AmbientBackground.astro';
-import BrandMark from '../../assets/brand/mark.svg';
 import BrandWordmark from '../../assets/brand/wordmark.svg';
 import { settings, text } from '../lib/site';
 import { sections, type Locale } from '../../shared/content';
@@ -51,7 +50,7 @@ const defaultUrl = canonical ? (locale === 'en' ? canonical : alternateUrl) : un
     <header class="site-header">
       <div class="shell header-inner">
         <a href={`/${locale}/`} class="site-brand" aria-label={`${settings.name} — ${t.home}`}>
-          <BrandMark class="brand-symbol" aria-hidden="true" />{settings.name}
+          <BrandWordmark class="brand-symbol" aria-hidden="true" />{settings.name}
         </a>
         <nav aria-label={locale === 'tr' ? 'Ana gezinme' : 'Main navigation'} class="site-nav">
           {(['projects', 'posts', 'guides', 'experience'] as const).map((kind) => <a href={`/${locale}/${sections[locale][kind]}/`} aria-current={Astro.url.pathname.includes(`/${sections[locale][kind]}/`) ? 'page' : undefined}>{t[kind]}</a>)}

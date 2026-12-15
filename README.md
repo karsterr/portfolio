@@ -43,7 +43,7 @@ portfolio/
 │   ├── site/                  # Public static pages, layouts, components, styles, client scripts
 │   ├── admin/                 # Keystatic pages, API routes, production guard middleware
 │   ├── shared/                # Shared Zod schemas and locale/path helpers (content.ts)
-│   └── assets/                # Brand SVG/originals and portrait asset
+│   └── assets/                # Brand SVG sources and portrait asset
 ├── scripts/                   # Runtime resolver, content pipeline, brand prep, leak checker, archiver
 ├── examples/content/          # Synthetic starter content & settings for local seeding/tests
 ├── tests/                     # Unit/pipeline tests (*.test.ts) & Playwright E2E suite (tests/browser/)

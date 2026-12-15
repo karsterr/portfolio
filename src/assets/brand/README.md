@@ -1,11 +1,8 @@
-# Marka kaynakları
+# Marka kaynakları (v2 `[eck]`)
 
-`originals/` kullanıcının sağladığı dört özgün PNG'yi içerir. Kökteki dosyalar taşınırken SHA-256 eşitliği doğrulandı; özgün pikseller değiştirilmedi.
+- `wordmark.svg`: KARSTERR v2 saf vektör `[eck]` yazı logosu (`Hack` Bold konturları). Renkleri `--brand-bracket` (`#769da0` / `#285c70`) ve `--brand-ink` (`#e2d9da` / `#232323`) değişkenleriyle karanlık/açık temaya uyar.
+- `social.svg`: `1200×400` saf vektör OG paylaşım kapağı (`[eck] | EFE CAN KARA · AI/ML & LINUX SYSTEMS · efecankara.dev`, `#111111` karbon zemin + üst iki tonlu vurgu şeridi).
 
-- `mark.svg`: terminal/braket sembolünün küçük boyutlar için geometrik SVG uyarlaması.
-- `wordmark.svg`: aynı eck kimliğinin temaya uyumlu SVG yazı logosu.
-- Özgün `logo_banner.png`: build sırasında küçültülüp WebP sosyal paylaşım görseline dönüştürülür.
-
-SVG renkleri `--brand-left`, `--brand-right` ve `--brand-ink` değişkenleriyle karanlık/açık temaya uyar. `scripts/brand.ts` bu kaynaklardan favicon, Apple Touch ikonu ve sosyal görseli üretir; özgün büyük PNG'ler public çıktıya kopyalanmaz.
+`scripts/brand.ts` build sırasında bu kaynaklardan `/brand/favicon.svg`, `/brand/apple-touch-icon.png` (`180×180`) ve `/brand/social.webp` (`1200×400`) çıktılarını üretir.
 
 `referans.png` burada bulunmaz. Yalnızca inceleme için `design/references/` altında, Git ve Docker bağlamı dışında saklanır; sitede kullanılmaz.
