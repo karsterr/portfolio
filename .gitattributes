@@ -1,0 +1,3 @@
+# Keystatic/Markdoc content files use the .mdoc extension, which GitHub Linguist
+# misclassifies as Roff. Treat them as Markdown and exclude them from language stats.
+*.mdoc linguist-language=Markdown linguist-detectable=false
