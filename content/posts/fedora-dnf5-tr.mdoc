@@ -20,7 +20,7 @@ repositoryUrl: "https://github.com/ChrisTitusTech/linutil/pull/1424"
 ---
 ## DNF4'ten DNF5'e Geçişte Neden Sessiz Hatalar Oluşuyor?
 
-Fedora 41 sonrasında `/usr/bin/dnf` doğrudan `dnf5`'e yönlendi. Ancak yıllardır DNF4 varsayımlarıyla yazılmış birçok açık kaynak kurulum scripti ya ilk satırda çöküyor ya da daha kötüsü hata vermeden yanlış dosyayı değiştiriyor. `ChrisTitusTech/linutil` üzerinde Fedora 45 (`dnf5 5.4.6.0`) ile test ederken üç somut hata yakalayıp iki ayrı odaklanmış PR ([PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424) ve [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425)) açtım.
+Fedora 41 sonrasında `/usr/bin/dnf` doğrudan `dnf5`'e yönlendi. Ancak yıllardır DNF4 varsayımlarıyla yazılmış birçok açık kaynak kurulum scripti ya ilk satırda çöküyor ya da daha kötüsü hata vermeden yanlış dosyayı değiştiriyor. `ChrisTitusTech/linutil` üzerinde Fedora 45 ve `dnf5 5.4.6.0` ile test ederken üç somut hata yakalayıp [PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424) ve [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425) olarak iki ayrı odaklanmış PR açtım; her iki değişiklik de 18 Aralık 2026 tarihinde upstream ana dala kabul edildi.
 
 ## 1. `dnf --version` Sayısal Parse Çökmesi
 

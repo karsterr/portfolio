@@ -1,0 +1,29 @@
+---
+schemaVersion: 1
+id: dreamshift-oss-tr
+slug: dreamshift-acik-kaynak-katkilari
+locale: tr
+translationGroupId: dreamshift-oss
+title: "Açık Kaynak Katkıları: dreamshiftdev/dreamshift"
+summary: "dreamshiftdev/dreamshift deposunda Node.js, TypeScript ve Go bileşenlerine merge edilen üç güvenilirlik düzeltmesi: worktree güvenliği, proxy port ayrıştırma ve relay son yazım yaşam döngüsü."
+status: published
+publishedAt: "2026-12-20"
+origin: personal
+publicationApproved: false
+technologies:
+  - TypeScript
+  - Node.js
+  - Go
+  - Linux Systems
+  - Unit Testing
+repositoryUrl: "https://github.com/dreamshiftdev/dreamshift"
+---
+## Kabul Edilen Pull Request Katkıları
+
+- **[PR #5937](https://github.com/dreamshiftdev/dreamshift/pull/5937), merge: 2026-12-20:** `deploy/taskdesk-relay.mjs` ve `native/go/cmd/taskdesk-relay/main.go` içinde son yazım yaşam döngüsü düzeltildi. Tamponlanmış çıkış çerçevesi yazılırken istemcinin kopması veya ikinci istemcinin bağlantıyı devralması durumlarında erken kapanma önlendi, bekleme zamanlayıcısı ve soket temizliği güvene alındı ve dört farklı Node.js ile Go eşleşmesinde doğrulanan deterministik regresyon testleri eklendi.
+- **[PR #5921](https://github.com/dreamshiftdev/dreamshift/pull/5921), merge: 2026-12-20:** `deploy/proxy-forward.mjs` içindeki `parseUpstream` fonksiyonunda WHATWG `URL` ayrıştırıcısının varsayılan HTTP 80 ve HTTPS 443 portlarını boşaltması sonucu dönen `null` hatası giderildi. Bozuk URL ve hatalı yüzde kodlaması durumları hata fırlatmak yerine `null` dönecek biçimde sarıldı, 1 ile 65535 port aralığı doğrulandı ve `scripts/proxy-forward.test.mjs` birim testleri eklendi.
+- **[PR #5499](https://github.com/dreamshiftdev/dreamshift/pull/5499), merge: 2026-12-19:** `kit/lib/leftovers.mjs` içinde `git worktree remove` öncesinde `failedPids` kontrolü eklendi. Bir worktree içindeki yetim süreç durdurulamazsa veya PID yeniden kullanıldıysa ilgili dizinin silinmesi atlanıp durdurulamayan PID listesi raporlanır hale getirildi ve `kit/test/leftovers.test.mjs` regresyon testleriyle doğrulandı.
+
+## Doğrulama Yaklaşımı
+
+Her değişiklik upstream inceleme ve merge öncesinde `node --test`, `go test ./...`, `go vet ./...` ve `pnpm typecheck` kontrolleriyle doğrulandı.

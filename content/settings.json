@@ -10,22 +10,22 @@
     "en": "Building reproducible machine learning pipelines, data workflows, and self-hosted Linux systems."
   },
   "about": {
-    "tr": "Bilişim Sistemleri ve Teknolojileri mezunuyum (Haziran 2026). PyTorch, Scikit-learn, DuckDB/SQLite, Docker ve en az yetkili Linux otomasyonuyla veri odaklı sistemler geliştiriyorum.\n\nÇalışmalarımda ölçülebilir sonuçlara, veri sızıntısız doğrulamaya ve sade, bakımı kolay mimarilere öncelik veriyorum. Bağımsız mühendislik ekibi Babintech'te kurucu ortak olarak uygulamalı ML prototipleri geliştiriyor, Linux Kullanıcıları Derneği'nde (LKD) gönüllü olarak yer alıyor ve açık kaynak Linux araçlarına katkı sağlıyorum.",
-    "en": "Information Systems and Technologies graduate (June 2026) focused on reproducible machine learning pipelines, data workflows, and least-privilege Linux automation using PyTorch, Scikit-learn, DuckDB/SQLite, and Docker.\n\nI prioritize measurable validation, leakage-free evaluation, and maintainable architectures over unnecessary complexity. I co-lead applied ML prototypes at Babintech, volunteer with the Linux Users Association of Turkey (LKD), and contribute to open-source Linux tooling."
+    "tr": "Haziran 2026 Bilişim Sistemleri ve Teknolojileri mezunuyum. PyTorch, Scikit-learn, DuckDB/SQLite, Docker ve en az yetkili Linux otomasyonuyla veri odaklı sistemler geliştiriyorum.\n\nÇalışmalarımda ölçülebilir sonuçlara, veri sızıntısız doğrulamaya ve sade, bakımı kolay mimarilere öncelik veriyorum. Bağımsız mühendislik ekibi Babintech'te kurucu ortak olarak uygulamalı ML prototipleri geliştiriyor, Linux Kullanıcıları Derneği LKD bünyesinde gönüllü olarak yer alıyor ve dreamshift ile linutil gibi açık kaynak sistem araçlarına katkı sağlıyorum.",
+    "en": "Information Systems and Technologies graduate, June 2026, focused on reproducible machine learning pipelines, data workflows, and least-privilege Linux automation using PyTorch, Scikit-learn, DuckDB/SQLite, and Docker.\n\nI prioritize measurable validation, leakage-free evaluation, and maintainable architectures over unnecessary complexity. I co-lead applied ML prototypes at Babintech, volunteer with the Linux Users Association of Turkey, LKD, and contribute fixes to open-source Linux and systems tooling including dreamshift and linutil."
   },
   "profile": {
     "location": {
-      "tr": "Milas, Muğla (Uzaktan / Taşınmaya Açık)",
-      "en": "Milas, Muğla, Türkiye (Remote / Open to Relocation)"
+      "tr": "Milas, Muğla · Uzaktan veya Taşınmaya Açık",
+      "en": "Milas, Muğla, Türkiye · Remote or Open to Relocation"
     },
     "personalNote": {
       "tr": "2019'dan beri Linux ekosisteminde yaşıyorum; günlük ortamımda Fedora, ev laboratuvarımda ise 7/24 çalışan bir Raspberry Pi 5 üzerinde kendi servislerimi barındırıyorum.",
-      "en": "I have been living in the Linux ecosystem since 2019—running Fedora as my daily workstation and self-hosting my own automation services 24/7 on a hardened Raspberry Pi 5."
+      "en": "I have been living in the Linux ecosystem since 2019, running Fedora as my daily workstation and self-hosting my own automation services 24/7 on a hardened Raspberry Pi 5."
     },
     "education": {
       "institution": "Sivas Cumhuriyet Üniversitesi",
       "degree": {
-        "tr": "Bilişim Sistemleri ve Teknolojileri (Lisans)",
+        "tr": "Bilişim Sistemleri ve Teknolojileri, Lisans",
         "en": "B.S., Information Systems and Technologies"
       },
       "period": "09/2022 – 06/2026",
@@ -41,8 +41,10 @@
           "Python",
           "C99",
           "SQL",
-          "C# (.NET NativeAOT)",
-          "Bash / POSIX sh"
+          "C# / .NET NativeAOT",
+          "Bash / POSIX sh",
+          "TypeScript",
+          "Go"
         ]
       },
       {
@@ -70,7 +72,7 @@
           "en": "Systems & Engineering"
         },
         "skills": [
-          "GNU/Linux (Fedora, Ubuntu)",
+          "GNU/Linux",
           "QNX 8.0 RTOS",
           "systemd",
           "Docker & Compose",
@@ -83,8 +85,8 @@
       }
     ],
     "languages": {
-      "tr": "Türkçe (Ana dil) · İngilizce (Mesleki Çalışma Düzeyi — Teknik Dokümantasyon ve İletişim)",
-      "en": "Turkish (Native) · English (Working Proficiency — Technical Documentation & Communication)"
+      "tr": "Türkçe, Ana dil · İngilizce, Mesleki Çalışma Düzeyi, Teknik Dokümantasyon ve İletişim",
+      "en": "Turkish, Native · English, Working Proficiency, Technical Documentation & Communication"
     },
     "email": "contact@efecankara.dev",
     "freelanceAvailable": true,
@@ -112,10 +114,6 @@
     {
       "label": "YouTube",
       "url": "https://www.youtube.com/@eckdev"
-    },
-    {
-      "label": "LeetCode",
-      "url": "https://leetcode.com/u/karaec/"
     }
   ]
 }

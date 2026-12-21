@@ -20,7 +20,7 @@ repositoryUrl: "https://github.com/ChrisTitusTech/linutil/pull/1424"
 ---
 ## Why DNF4-Era Shell Scripts Fail Quietly on DNF5
 
-Since Fedora 41, `/usr/bin/dnf` points to `dnf5`. While testing `ChrisTitusTech/linutil` scripts on Fedora 45 (`dnf5 5.4.6.0`), I ran into three distinct bugs and validated fixes inside disposable `fedora:latest` containers ([PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424) and [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425)).
+Since Fedora 41, `/usr/bin/dnf` points to `dnf5`. While testing `ChrisTitusTech/linutil` scripts on Fedora 45 with `dnf5 5.4.6.0`, I ran into three distinct bugs and validated fixes inside disposable `fedora:latest` containers in [PR #1424](https://github.com/ChrisTitusTech/linutil/pull/1424) and [PR #1425](https://github.com/ChrisTitusTech/linutil/pull/1425). Both pull requests were merged upstream on December 18, 2026.
 
 ## 1. Numeric Version Parsing Crashes
 
