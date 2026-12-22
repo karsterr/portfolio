@@ -1,0 +1,191 @@
+---
+schemaVersion: 1
+id: guide-pibox-opt-en
+slug: raspberry-pi-5-production-optimization-guide
+locale: en
+translationGroupId: guide-pibox-opt
+title: "Raspberry Pi 5 Production Optimization Guide: SD Longevity, RAM Budgets, and Recovery"
+summary: "A field-verified hardening checklist for a 4 GB Raspberry Pi 5 homelab: cutting idle RAM from 1,109 MiB to 639 MiB, lowering boot time to 14.1 seconds, protecting the SD card with zstd zram and tmpfs, and wiring a 15-second hardware watchdog."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-pibox-optimization.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Raspberry Pi 5
+  - GNU/Linux
+  - Docker
+  - systemd
+  - zram
+  - Tailscale
+---
+Running a 4 GB Raspberry Pi 5 as a 24/7 server on an SD card fails in two predictable ways: memory pressure triggers sudden container kills, and background write amplification wears down flash storage long before the hardware ages out. This guide documents the exact sequence applied to my `pi-box` host, taking idle memory from `1,109 MiB` down to `639 MiB`, boot time to `14.1s`, and isolating five active Docker services within a `1.4 GB` combined ceiling.
+
+## 1. Firmware and Boot Parameters
+
+Before tuning userspace, strip unused onboard peripherals in `config.txt` and enable memory cgroups plus the hardware watchdog. Keep backups of `config.txt` and `cmdline.txt` first so rollback is a single file copy if you ever pull the card.
+
+In `system-boot/config.txt`:
+
+```ini
+dtoverlay=disable-wifi
+dtoverlay=disable-bt
+dtparam=audio=off
+dtparam=i2c_arm=off
+dtparam=spi=off
+camera_auto_detect=0
+display_auto_detect=0
+dtparam=watchdog=on
+dtparam=fan_temp0=55000,fan_temp0_hyst=5000,fan_temp0_speed=75
+```
+
+Setting `fan_temp0=55000` keeps a 5 degree Celsius safety margin below a 60 degree Celsius health alert threshold without spinning the fan unnecessarily at idle. Keep HDMI KMS and status LEDs intact so physical diagnostics remain possible.
+
+In `system-boot/cmdline.txt`, append:
+
+```text
+fsck.repair=yes cgroup_enable=memory cgroup_memory=1
+```
+
+After booting over SSH, verify the kernel command line, watchdog device, and Docker cgroup memory support:
+
+```sh
+cat /proc/cmdline
+ls -la /dev/watchdog*
+docker info 2>/dev/null | grep -iE 'cgroup|memory'
+```
+
+## 2. Cap Active Containers and Park Idle Ones
+
+Unused self-hosted apps quietly hold hundreds of megabytes of resident memory. Move rarely used services under `profiles: ["inactive"]` in `docker-compose.yml` and attach an explicit `mem_limit` to every remaining container.
+
+On a 4 GB host, five core services fit comfortably inside a `1.4 GB` combined ceiling:
+
+- `uptime-kuma`: `512m`
+- `searxng`: `384m`
+- `vaultwarden`: `256m`
+- `ntfy`: `128m`
+- `it-tools`: `128m`
+
+Apply the profile and inspect real memory usage:
+
+```sh
+cd /srv/homelab
+docker compose up -d --remove-orphans
+docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}"
+```
+
+When you occasionally need an inactive service back, launch only that service on demand:
+
+```sh
+docker compose --profile inactive up -d navidrome
+```
+
+## 3. Protect the SD Card with `noatime`, RAM `/tmp`, and `zstd` zram
+
+Every default file read on `ext4` updates access metadata on flash. Adding `noatime` eliminates that write traffic without introducing the dirty-page risk of long commit intervals during power loss.
+
+```sh
+sudo cp /etc/fstab /etc/fstab.bak
+sudo sed -i 's|\(\s/\s*ext4\s*\)defaults|\1defaults,noatime|' /etc/fstab
+```
+
+Move `/tmp` into a `256M` `tmpfs` mount so transient files never touch flash:
+
+```sh
+grep -qE '\s/tmp\s' /etc/fstab || \
+  printf 'tmpfs\t/tmp\ttmpfs\tdefaults,noatime,nosuid,nodev,size=256M\t0\t0\n' \
+  | sudo tee -a /etc/fstab >/dev/null
+```
+
+Add compressed RAM swap with `zstd` via `systemd-zram-generator`. This gives the kernel roughly 2 GB of fast emergency headroom with zero SD card writes:
+
+```sh
+sudo apt update && sudo apt install -y systemd-zram-generator
+printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' \
+  | sudo tee /etc/systemd/zram-generator.conf >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl start systemd-zram-setup@zram0.service
+zramctl
+```
+
+## 4. Wire the Hardware Watchdog to `systemd`
+
+With `dtparam=watchdog=on` active, tell `systemd` to pet the hardware timer and force a reboot if the kernel or init stalls for 15 seconds:
+
+```sh
+sudo mkdir -p /etc/systemd/system.conf.d
+printf '[Manager]\nRuntimeWatchdogSec=15s\nRebootWatchdogSec=2min\n' \
+  | sudo tee /etc/systemd/system.conf.d/watchdog.conf >/dev/null
+sudo systemctl daemon-reexec
+systemctl show --property=RuntimeWatchdogUSec
+```
+
+## 5. Tighten DNS, File Permissions, and Background Daemons
+
+Restrict secret-bearing container configs such as SearXNG settings to the container UID only:
+
+```sh
+sudo chmod 600 /srv/homelab/data/searxng/settings.yml
+```
+
+Configure opportunistic DNS-over-TLS on `systemd-resolved` using Cloudflare and Quad9 while preserving Tailscale MagicDNS split routing:
+
+```sh
+sudo mkdir -p /etc/systemd/resolved.conf.d
+printf '[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 9.9.9.9#dns.quad9.net\nFallbackDNS=1.0.0.1#cloudflare-dns.com 149.112.112.112#dns.quad9.net\nDNSOverTLS=opportunistic\n' \
+  | sudo tee /etc/systemd/resolved.conf.d/dot.conf >/dev/null
+sudo systemctl restart systemd-resolved
+resolvectl status | head -n 20
+```
+
+Disable cloud provisioning after first boot and remove background writers that do not belong on a bare-metal Raspberry Pi, including `sysstat` ten-minute disk writes and duplicate `rsyslog` logging when `journald` is already capped:
+
+```sh
+sudo touch /etc/cloud/cloud-init.disabled
+sudo systemctl disable --now \
+  sysstat sysstat-collect.timer sysstat-summary.timer \
+  open-vm-tools ModemManager open-iscsi iscsid \
+  wpa_supplicant apport pollinate lxd-installer.socket 2>/dev/null || true
+sudo systemctl disable --now rsyslog syslog.socket
+sudo apt purge -y snapd && sudo apt autoremove -y
+```
+
+## 6. Take Consistent Online Backups for SQLite Services
+
+Vaultwarden runs SQLite in WAL mode. Copying `db.sqlite3` directly with `cp` risks a torn snapshot. Use SQLite's online `.backup` command, pull the snapshot to another host over SSH, and remove the unencrypted copy from the SD card immediately:
+
+```sh
+mkdir -p ~/backups
+sudo sqlite3 /srv/homelab/data/vaultwarden/db.sqlite3 \
+  ".backup /home/kara/backups/vw-$(date +%F).sqlite3"
+sudo chown "$USER:$USER" ~/backups/vw-*.sqlite3
+```
+
+From your workstation:
+
+```sh
+mkdir -p ~/backups/pibox
+scp pibox:~/backups/vw-*.sqlite3 ~/backups/pibox/
+ssh pibox 'rm -f ~/backups/vw-*.sqlite3'
+```
+
+## 7. Reboot Verification and Rollback
+
+Reboot cleanly and confirm every invariant in one command:
+
+```sh
+mount | grep -E ' / | /tmp '
+zramctl
+systemctl --failed
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+Expect `noatime` on `/`, `tmpfs` on `/tmp`, an active `zram0` device using `zstd`, zero failed units, and only your active containers running.
+
+Every step has a direct rollback path:
+
+- Restore `/etc/fstab` from `/etc/fstab.bak`.
+- Remove `/etc/systemd/resolved.conf.d/dot.conf` and restart `systemd-resolved`.
+- Restore `system-boot/config.txt` and `cmdline.txt` from their `.pre-opt` copies if a boot parameter causes trouble.
+- Restore `docker-compose.yml` from `docker-compose.yml.pre-opt` and run `docker compose up -d`.

@@ -1,0 +1,52 @@
+---
+schemaVersion: 1
+id: post-water-body-pfce-en
+slug: weakly-supervised-water-body-segmentation-partial-cross-entropy
+locale: en
+translationGroupId: post-water-body-pfce
+title: "Weakly Supervised Satellite Water-Body Segmentation with 1% Point Labels"
+summary: "Controlled PyTorch experiments on NVIDIA A100 showing how Partial Cross-Entropy matches full dense supervision at 0.6887 IoU with 99% less labeling effort while Naive BCE collapses to 0.0000."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/post-water-body-pfce.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - PyTorch
+  - Computer Vision
+  - UNet
+  - ResNet34
+  - Remote Sensing
+---
+## The Labeling Bottleneck in Remote Sensing
+
+Pixel-level mask annotation for satellite imagery is expensive and slow. On a 256 by 256 tile, full dense supervision requires 65,536 labeled pixels per image. In practical geospatial workflows, domain analysts can often afford sparse point clicks rather than full shoreline polygons.
+
+To test how far sparse supervision can stretch, I ran a controlled 2-factor PyTorch experiment using an ImageNet-pretrained ResNet34-UNet trained on the Kaggle Satellite Images of Water Bodies dataset on an NVIDIA A100 80 GB GPU.
+
+## Experimental Design and Quantitative Results
+
+Every model was evaluated on the exact same held-out test set using full dense ground-truth masks. The two factors were annotation budget and loss formulation:
+
+| Experiment | Labeling Budget | Loss Function | Test IoU | Test Dice | Share of Full IoU |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EXP-1 | 100% (65,536 pts) | Standard BCE | 0.6862 | 0.7789 | 100.0% |
+| EXP-2 | 1% (655 pts) | Partial CE (pfCE) | 0.6887 | 0.7833 | 100.3% |
+| EXP-3 | 5% (3,276 pts) | Partial CE (pfCE) | 0.6780 | 0.7724 | 98.8% |
+| EXP-4 | 1% (655 pts) | Naive BCE | 0.0000 | 0.0000 | 0.0% |
+
+## Why 1% Point Supervision with pfCE Matches Full Masks
+
+With Partial Cross-Entropy, unlabeled pixels are masked out of the loss term completely so gradients flow only through annotated coordinates. In EXP-2, training on just 655 sparse points per image achieved 0.6887 IoU and 0.7833 Dice, matching the full-supervision baseline while reducing annotation effort by roughly 99 percent. Under the short 5-epoch budget, sparse representative interior points also avoided some shoreline ambiguity noise that slows dense pixel optimization.
+
+![EXP-2 predictions from ResNet34-UNet trained with 1 percent sparse points and Partial Cross-Entropy showing accurate lake contours](/media/wbs-exp2-pfce-predictions.png)
+
+## Why Naive BCE Collapses Completely
+
+EXP-4 demonstrates why masking unlabeled pixels is mandatory rather than optional. Treating the remaining 99 percent of unlabeled pixels as class 0 background creates overwhelming negative gradient bias. Training loss drops artificially near 0.02 simply by predicting all background everywhere, yielding 0.0000 IoU and 0.0000 Dice across the entire test set.
+
+![EXP-4 predictions from ResNet34-UNet trained with 1 percent sparse points and Naive BCE collapsing to all-background red predictions](/media/wbs-exp4-naive-collapse.png)
+
+## Practical Production Next Steps
+
+In a production geospatial pipeline, sparse point supervision pairs naturally with active learning to request human clicks only on uncertain shorelines, class-balanced sampling for narrow rivers, and lightweight test-time augmentation to stabilize boundary variance.

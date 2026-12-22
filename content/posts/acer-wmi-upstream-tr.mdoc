@@ -1,0 +1,49 @@
+---
+schemaVersion: 1
+id: post-acer-wmi-upstream-tr
+slug: acer-nitro-an515-45-acer-wmi-upstream-yamasi
+locale: tr
+translationGroupId: post-acer-wmi-upstream
+title: "Acer Nitro AN515-45 İçin Linux Kernel Upstream Yaması: BMOF Çözümlemeden lore.kernel.org Adresine"
+summary: "Acer Nitro AN515-45 üzerinde ACPI WMI BMOF çözümlemesi, canlı hwmon ve PWM fan doğrulaması, 4 bölgeli RGB WMI protokolü ve platform-driver-x86 listesine Seri 1 gönderim süreci."
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-acer-wmi-upstream.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - C
+  - Linux Kernel
+  - ACPI / WMI
+  - b4
+  - patatt
+  - Fedora
+repositoryUrl: "https://github.com/karsterr/nitro-kernel"
+---
+## Neden Out-of-Tree Sürücü Yerine Upstream
+
+Acer Nitro dizüstü bilgisayarlarda Linux kullanan çoğu kişi fan hızı ve sıcaklık okumak için çekirdek dışı sürücülere yöneliyor. Bu paketler her çekirdek güncellemesinde kırılıyor ve Secure Boot açık sistemlerde ek bakım yükü çıkarıyor. Ana akım `drivers/platform/x86/acer-wmi.c` sürücüsü zaten Gaming v4 arayüzünü desteklediği için en kalıcı yol eksik DMI kaydını doğrudan upstream çekirdeğe eklemek oldu.
+
+## BMOF Çözümlemesi ve Canlı Donanım Doğrulaması
+
+`Scala_CAS` anakartlı ve `V1.13` BIOS sürümüne sahip Acer Nitro AN515-45 cihazımda ACPI WMI ikili MOF verisini çözümledim ve mevcut Nitro kayıtlarıyla aynı Gaming v4 arayüzünün sunulduğunu doğruladım.
+
+DMI kaydını ekleyip `pdx86/for-next` dalı üstünde yerel derleme aldıktan sonra sürücü sorunsuz bağlandı ve `acer` adıyla `hwmon7` düğümünü açtı. Canlı doğrulamada şu sensörler hatasız çalıştı:
+
+- `temp1_input`, `temp2_input` ve `temp3_input` üzerinden anlık sıcaklık verileri.
+- `fan1_input` ve `fan2_input` üzerinden işlemci ve ekran kartı fan devirleri.
+- `pwm1`, `pwm2`, `pwm1_enable` ve `pwm2_enable` kontrol düğümleri ve `dmesg` üzerinde sıfır ACPI hatası.
+
+## Seri 2 İçin 4 Bölgeli RGB WMI Protokolü
+
+WMI arayüzünü incelerken klavye arka aydınlatma protokolünü de canlı test ettim:
+
+- Method 2, `0x00000F0000000008` yüküyle denetleyiciyi hazırlıyor.
+- Method 6, Method 20 çağrısına gerek kalmadan yaklaşık 0.2 ms içinde bölge bazlı güncelleme yapıyor ve titreme olmadan 25 FPS akıcılık veriyor.
+- Method 20, `payload[9] = 1` ile statik mod değişikliklerini işliyor.
+
+Sıcaklık ve fan kaydıyla yeni bir çok renkli LED sürücüsünü aynı yamada birleştirmek inceleme riskini büyütürdü. Bu yüzden işi iki aşamaya ayırdım. Seri 1 yalnızca küçük ve güvenli `hwmon`/`pwm` DMI kaydını ekliyor. Seri 2 ise bunun üzerine `led_classdev_multicolor` desteğini ve kullanıcı alanında küçük bir Rust kontrol panelini getirecek.
+
+## Kalite Kontrolü ve Gönderim
+
+Gönderim öncesinde `scripts/checkpatch.pl --strict` çalıştırdım ve sıfır hata, sıfır uyarı, sıfır kontrol notu aldım. `b4 prep`, `patatt` Ed25519 imzalama ve `b4 send --web` hattıyla yama `platform-driver-x86` posta listesinde [lore.kernel.org](https://lore.kernel.org/r/20261221-an515-45-quirk-v1-1-cdf08f119d03@gmail.com) üzerinde yayımlandı.

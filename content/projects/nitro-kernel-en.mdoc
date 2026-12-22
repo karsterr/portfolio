@@ -1,0 +1,31 @@
+---
+schemaVersion: 1
+id: nitro-kernel-en
+slug: nitro-kernel-and-acer-wmi-upstream
+locale: en
+translationGroupId: nitro-kernel
+title: "nitro-kernel & Linux acer-wmi Upstream"
+summary: "Reproducible Fedora 45 Zen 3 custom Linux kernel RPM pipeline with Secure Boot MOK, akmod-nvidia, evdi DKMS, and an upstream acer-wmi quirk submitted to platform-driver-x86."
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-nitro-kernel-fedora.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - C
+  - Linux Kernel
+  - ACPI / WMI
+  - Fedora RPM
+  - Secure Boot
+  - Bash
+repositoryUrl: "https://github.com/karsterr/nitro-kernel"
+---
+## Overview
+
+`nitro-kernel` is a declarative, reproducible hybrid Linux kernel build and packaging pipeline tailored for the Acer Nitro AN515-45 running Fedora 45 with Secure Boot, SELinux, RPM Fusion `akmod-nvidia`, and DKMS `evdi`. Instead of tracking a bloated fork, the repository stores only the Kconfig fragment, module whitelist, hardware quirk patch, and RPM automation scripts.
+
+## Key Engineering Outcomes
+
+- **Upstream Linux Kernel Contribution:** Decoded the `Scala_CAS` ACPI WMI BMOF descriptor, verified live `hwmon` temperatures and CPU/GPU `pwm` fan controls, passed `checkpatch.pl --strict` with zero errors and zero warnings, and submitted Series 1 to `platform-driver-x86` via `b4` and `patatt` on [lore.kernel.org](https://lore.kernel.org/r/20261221-an515-45-quirk-v1-1-cdf08f119d03@gmail.com).
+- **Verified Live Runtime (`7.3.10-nitro.znver3`):** Zen 3 native codegen, `amd-pstate-epp`, `PREEMPT_LAZY`, `HZ=1000`, `MGLRU`, `TCP BBR`, `zstd` zram, built-in `NTSYNC`, `sched_ext` + `BTF`, 228 whitelisted modules, 1.58s kernel boot, and zero failed systemd units.
+- **Zero-Drama Fedora Integration:** Solves single-hyphen `uname -r`, non-CA UEFI MOK acceptance, `CRC32` `.ko.xz` module compression, and world-readable extmod headers paired with a `kernel-devel-nitro` RPM bridge so `akmod-nvidia 620.85.02` and `evdi 1.15.1` load cleanly under Secure Boot.

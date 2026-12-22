@@ -1,0 +1,108 @@
+---
+schemaVersion: 1
+id: guide-fedora-sb-akmods-en
+slug: fedora-secure-boot-custom-kernel-akmods
+locale: en
+translationGroupId: guide-fedora-sb-akmods
+title: "Compiling a Custom Linux Kernel on Fedora with Secure Boot, akmod-nvidia, and DKMS"
+summary: "The five non-obvious build, signing, and packaging rules required to run a vanilla custom kernel on Fedora alongside Secure Boot, akmod-nvidia, DKMS evdi, and sched_ext."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-fedora-sb-akmods.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Linux Kernel
+  - Fedora 45
+  - Secure Boot
+  - akmods
+  - DKMS
+  - GCC
+---
+Building a vanilla Linux kernel on Fedora is straightforward until you turn Secure Boot on and expect `akmod-nvidia` and DKMS modules like `evdi` to build and load automatically. Each piece fails silently or cryptically unless five specific packaging and kernel-config invariants hold simultaneously. Every rule below is verified live on Fedora 45 running `7.3.10-nitro.znver3` with Secure Boot enabled, `akmod-nvidia 620.85.02`, and `evdi 1.15.1`.
+
+Always keep at least one stock Fedora kernel installed as a GRUB fallback entry before installing custom builds.
+
+## 1. Never Put a Second Hyphen in `CONFIG_LOCALVERSION`
+
+Fedora `akmods` invokes `kmodtool` to generate an RPM spec for the out-of-tree driver. If `uname -r` contains a second hyphen, `rpmbuild` rejects the release string immediately with `Invalid version (double separator '-')`.
+
+Use a dot inside your local version suffix:
+
+```ini
+# Valid for akmods and rpmbuild
+CONFIG_LOCALVERSION="-nitro.znver3"
+
+# Breaks akmods with double separator error
+# CONFIG_LOCALVERSION="-nitro-znver3"
+```
+
+This produces `7.3.10-nitro.znver3`, which satisfies `kmodtool` cleanly.
+
+## 2. Disable CA-Only Filtering on the Machine Keyring for MOK Keys
+
+Under Secure Boot, `akmods` signs modules with `/etc/pki/akmods/certs/public_key.der` and DKMS signs with `/var/lib/dkms/mok.pub`. Both certificates are self-signed end-entity keys without the X.509 CA flag.
+
+In vanilla upstream kernels, leaving `CONFIG_INTEGRITY_CA_MACHINE_KEYRING=y` enabled causes the kernel to accept only CA-flagged certificates into `.machine`. Your enrolled MOK keys are ignored at boot and every out-of-tree module fails with `Loading of module with unavailable key is rejected`.
+
+Disable both options in your Kconfig fragment:
+
+```ini
+CONFIG_INTEGRITY_CA_MACHINE_KEYRING=n
+CONFIG_INTEGRITY_CA_MACHINE_KEYRING_MAX=n
+```
+
+If you ever need an emergency recovery module before rebuilding the kernel, sign the `.ko` directly with the kernel build's own `certs/signing_key.pem` and `certs/signing_key.x509` using `scripts/sign-file`.
+
+## 3. Compress Manually Signed `.ko.xz` Modules with `CRC32`, Not `CRC64`
+
+The Linux kernel's in-tree XZ decompressor does not support the default `CRC64` check used by the `xz` CLI. If you decompress a module, sign it, and recompress it with plain `xz`, `modprobe` fails with `decompression failed with status 6` and `Invalid argument`.
+
+Always pass `--check=crc32` and a 1 MiB dictionary:
+
+```sh
+xz -f --check=crc32 --lzma2=dict=1MiB module.ko
+```
+
+## 4. Expose Build Headers Under `/usr/src/kernels` and Provide RPM Virtual Capabilities
+
+Two Fedora-specific expectations trip up vanilla `make binrpm-pkg` builds:
+
+1. `akmods` runs as the unprivileged `akmods` user. If `/lib/modules/<ver>/build` symlinks into a `700`-permission `/home/...` build tree, `akmods` cannot read the headers. Install external-module build files into `/usr/src/kernels/<ver>` owned by `root:root` with `a+rX` permissions using `scripts/package/install-extmod-build`.
+2. Upstream `binrpm-pkg` packages do not declare Fedora's `kernel-uname-r` or `kernel-devel-uname-r` RPM `Provides` tags. Without them, `dnf` refuses to install the generated `kmod-nvidia` RPM.
+
+Build a tiny metadata-only bridge RPM such as `kernel-devel-nitro` that provides both virtual tags for your exact `uname -r`:
+
+```spec
+Provides: kernel-uname-r = %{kver}
+Provides: kernel-devel-uname-r = %{kver}
+```
+
+Once installed, `akmods --kernels <ver>` builds and installs the NVIDIA module using standard Fedora tooling.
+
+## 5. Preserve Full BTF for `sched_ext` and Match the System Compiler
+
+Enabling `CONFIG_DEBUG_INFO_REDUCED=y` to save build space quietly drops `CONFIG_DEBUG_INFO_BTF`, which disables BPF Type Format metadata and turns off `sched_ext` support. Keep these paired explicitly:
+
+```ini
+CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y
+CONFIG_DEBUG_INFO_REDUCED=n
+CONFIG_DEBUG_INFO_BTF=y
+CONFIG_SCHED_CLASS_EXT=y
+```
+
+Compile the kernel with GCC rather than mixing toolchains. Matching Fedora's GCC compiler lets `akmod-nvidia` and DKMS `evdi` build without custom `CC=` overrides.
+
+## 6. Sign the Kernel Image and Verify Live
+
+Sign `vmlinuz` with your enrolled MOK key via `sbsign`, regenerate the initramfs and GRUB entry, reboot, and verify every subsystem at once:
+
+```sh
+uname -r
+mokutil --sb-state
+nvidia-smi
+lsmod | grep -E 'nvidia|evdi'
+cat /sys/kernel/sched_ext/state 2>/dev/null || true
+```
+
+When all five checks pass cleanly, you have a repeatable custom kernel build path that behaves like a first-class Fedora kernel under Secure Boot.

@@ -1,0 +1,113 @@
+---
+schemaVersion: 1
+id: guide-kernel-b4-tr
+slug: b4-ve-patatt-ile-ilk-linux-kernel-upstream-yamasi
+locale: tr
+translationGroupId: guide-kernel-b4
+title: "b4 ve patatt ile İlk Linux Kernel Upstream Yamasını Gönderme"
+summary: "git-send-email SMTP ayarlarıyla uğraşmadan modern bir Linux çekirdek yaması gönderme akışı: alt sistem ağacı, checkpatch --strict, patatt Ed25519 imzalama, reflect testi ve b4 web aktarımı."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-kernel-b4-patatt.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Linux Kernel
+  - b4
+  - patatt
+  - Git
+  - C
+  - Ed25519
+---
+Linux çekirdeğine ilk yamayı göndermek eskiden SMTP uygulama parolaları, HTML e-posta biçimlendirmesi ve satır kıran posta istemcileriyle boğuşmak anlamına geliyordu. Modern `b4` ve `patatt` araç zinciri posta listesi disiplinini koruyarak bu sürtünmenin büyük bölümünü ortadan kaldırır. Bu rehber, `platform-driver-x86` listesine gönderdiğim ve [lore.kernel.org](https://lore.kernel.org/r/20261221-an515-45-quirk-v1-1-cdf08f119d03@gmail.com) üzerinde arşivlenen ilk `platform/x86: acer-wmi` yaması için izlediğim somut adımları özetler.
+
+## 1. Ana Ağaç Yerine Alt Sistem Entegrasyon Dalını Klonlayın
+
+Alt sistem bakımcıları yamaları kendi entegrasyon dallarına alır. `platform/x86` sürücüleri için `pdx86` deposunun `for-next` dalını taban alın:
+
+```sh
+git clone --depth 200 --branch for-next \
+  https://git.kernel.org/pub/scm/linux/kernel/git/pdx86/platform-drivers-x86.git
+cd platform-drivers-x86
+```
+
+`b4` ve `patatt` araçlarını dağıtım paketlerinden kurun:
+
+```sh
+sudo dnf install -y b4 patatt
+```
+
+## 2. `b4 prep` ile İzlenebilir Yama Serisi Açın
+
+`b4 prep` ayrı bir dal oluşturur; kapak notu bilgisini, değişiklik kimliğini ve sürüm geçmişini düzenli biçimde saklar:
+
+```sh
+b4 prep -n an515-45-quirk
+```
+
+Kod değişikliğini yapın, gerçek donanımda veya hedef sanal makinede test edin ve alt sistem başlık biçimine uygun, doğrulama kanıtları içeren bir commit ile `Signed-off-by:` satırını ekleyin:
+
+```sh
+git add drivers/platform/x86/acer-wmi.c
+git commit -s
+```
+
+Commit başlığı alt sistem geleneğine birebir uymalıdır; örneğin `platform/x86: acer-wmi: Add Nitro AN515-45 quirk entry`. Gövde bölümünde `dmidecode` alanları, `sensors` çıktısı veya `sysfs` yolları gibi somut donanım kanıtlarını paylaşın.
+
+## 3. `checkpatch.pl --strict` ve Derleme Kontrolü
+
+Yamayı göndermeden önce stil denetimini en sıkı kipte çalıştırın ve değiştirilen dosyayı uyarısız derleyin:
+
+```sh
+git format-patch -1 --stdout | ./scripts/checkpatch.pl --strict -
+```
+
+Alt sisteme özgü geçerli bir gerekçe yoksa her hata, uyarı ve stil bulgusunu düzeltin.
+
+## 4. Bakımcıları ve Posta Listelerini Otomatik Ekleyin
+
+`b4` aracının `scripts/get_maintainer.pl` üzerinden `To:` ve `Cc:` başlıklarını otomatik doldurmasını sağlayın:
+
+```sh
+b4 prep --auto-to-cc
+b4 prep --show-info
+```
+
+Alıcı listesini gözden geçirin. Alt sistem bakımcılarının ve ilgili posta listesinin eklendiğini doğrulayın; ilgisiz kişileri elle eklemeyin.
+
+## 5. `patatt` için Ed25519 Anahtarı Oluşturun
+
+`b4` web aktarım ucu, kimliği doğrulanmamış HTTP isteklerine güvenmek yerine göndericiyi `patatt` Ed25519 imzasıyla doğrular. Anahtarı tek seferliğine üretin:
+
+```sh
+patatt genkey
+```
+
+Çıktıdaki `[patatt]` bloğunu `~/.gitconfig` dosyasına ekleyin. `user.name` ve `user.email` değerlerinin `Signed-off-by:` satırıyla birebir örtüştüğünden emin olun.
+
+## 6. Önce Yerel Önizleme ve Kendi Posta Kutunuza Reflect Testi
+
+Herkese açık posta listesine dokunmadan önce oluşturulan mesajı yerel olarak inceleyin ve kernel.org web ucu doğrulamasını tamamlayın:
+
+```sh
+b4 send --no-sign -o /tmp/patch-preview
+b4 send --web-auth-new
+```
+
+Gelen tek seferlik doğrulama kodunu `b4 send --web-auth-verify <kod>` komutuyla onaylayın. Ardından uçtan uca bir deneme gönderimi yapın:
+
+```sh
+b4 send --reflect
+```
+
+Kendi gelen kutunuzda konu başlığını, diff biçimini, satır kaydırmasını, `Signed-off-by:` imzasını ve `To:`/`Cc:` adreslerini kontrol edin.
+
+## 7. Upstream Gönderimi ve `lore.kernel.org` Takibi
+
+Reflect çıktısı kusursuz görünüyorsa yamayı listeye gönderin:
+
+```sh
+b4 send
+```
+
+Birkaç dakika içinde yamanız `Message-Id` üzerinden `lore.kernel.org` arşivinde görünür. Bakımcılar revizyon isterse aynı `b4 prep` dalında düzenlemeyi yapın, `b4 prep --edit-cover` ile değişiklik günlüğünü güncelleyin, `checkpatch.pl --strict` testini tekrar çalıştırın ve `b4 send` ile `v2` sürümünü gönderin.

@@ -1,0 +1,31 @@
+---
+schemaVersion: 1
+id: nitro-kernel-tr
+slug: nitro-kernel-ve-acer-wmi-upstream
+locale: tr
+translationGroupId: nitro-kernel
+title: "nitro-kernel ve Linux acer-wmi Upstream"
+summary: "Fedora 45 üzerinde Secure Boot MOK, akmod-nvidia ve evdi DKMS uyumlu tekrarlanabilir Zen 3 özel Linux çekirdeği RPM hattı ve platform-driver-x86 upstream acer-wmi yaması."
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-nitro-kernel-fedora.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - C
+  - Linux Kernel
+  - ACPI / WMI
+  - Fedora RPM
+  - Secure Boot
+  - Bash
+repositoryUrl: "https://github.com/karsterr/nitro-kernel"
+---
+## Genel Bakış
+
+`nitro-kernel`, Fedora 45 üzerinde Secure Boot, SELinux, RPM Fusion `akmod-nvidia` ve DKMS `evdi` ile birlikte çalışan Acer Nitro AN515-45 için geliştirilmiş bildirimsel ve tekrarlanabilir bir hibrit Linux çekirdeği derleme hattıdır. Depo tüm çekirdek kaynağını kopyalamak yerine yalnızca Kconfig parçasını, donanım modül beyaz listesini, yerel donanım yamasını ve RPM otomasyon betiklerini tutar.
+
+## Temel Mühendislik Çıktıları
+
+- **Upstream Linux Çekirdek Katkısı:** `Scala_CAS` ACPI WMI BMOF verisi çözümlendi, canlı `hwmon` sıcaklık ve CPU/GPU `pwm` fan kontrolleri doğrulandı, `checkpatch.pl --strict` sıfır hata ve sıfır uyarıyla geçildi ve Seri 1 yaması `b4` + `patatt` ile `platform-driver-x86` listesine gönderildi: [lore.kernel.org](https://lore.kernel.org/r/20261221-an515-45-quirk-v1-1-cdf08f119d03@gmail.com).
+- **Canlı Doğrulanan Çekirdek (`7.3.10-nitro.znver3`):** Zen 3 yerel derleme, `amd-pstate-epp`, `PREEMPT_LAZY`, `HZ=1000`, `MGLRU`, `TCP BBR`, `zstd` zram, gömülü `NTSYNC`, `sched_ext` + `BTF`, 228 beyaz listeli modül, 1.58 saniye çekirdek açılışı ve sıfır hatalı systemd servisi.
+- **Sorunsuz Fedora Uyumu:** Tek tireli `uname -r`, non-CA UEFI MOK anahtar kabulü, `CRC32` `.ko.xz` sıkıştırma kuralı ve `kernel-devel-nitro` RPM köprüsü sayesinde `akmod-nvidia 620.85.02` ve `evdi 1.15.1` Secure Boot açıkken hatasız yüklenir.

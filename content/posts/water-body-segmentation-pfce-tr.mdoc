@@ -1,0 +1,52 @@
+---
+schemaVersion: 1
+id: post-water-body-pfce-tr
+slug: uydu-goruntulerinde-zayif-denetimli-su-kutlesi-segmentasyonu-pfce
+locale: tr
+translationGroupId: post-water-body-pfce
+title: "Uydu Görüntülerinde %1 Nokta Etiketiyle Zayıf Denetimli Su Kütlesi Segmentasyonu"
+summary: "NVIDIA A100 üzerinde kontrollü PyTorch deneyleriyle Kısmi Çapraz Entropi (pfCE) kaybının %99 daha az etiketlemeyle 0.6887 IoU skoruna ulaşması ve Naive BCE çöküşü."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/post-water-body-pfce.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - PyTorch
+  - Computer Vision
+  - UNet
+  - ResNet34
+  - Uzaktan Algılama
+---
+## Uzaktan Algılamada Etiketleme Darboğazı
+
+Uydu görüntülerinde piksel düzeyinde segmentasyon maskesi çıkarmak hem yavaş hem maliyetlidir. 256 çarpı 256 boyutlu tek bir karede tam denetim 65.536 pikselin etiketlenmesini gerektirir. Saha çalışmalarında analistler tam kıyı çizgisi yerine seyrek nokta tıklamalarını çok daha hızlı üretebilir.
+
+Seyrek denetimin gerçek sınırını ölçmek için ImageNet ön-eğitimli ResNet34 omurgalı bir UNet modeliyle Kaggle Satellite Images of Water Bodies veri seti üzerinde NVIDIA A100 80 GB GPU kullanarak iki faktörlü kontrollü PyTorch deneyi koştum.
+
+## Deney Tasarımı ve Kantitatif Sonuçlar
+
+Tüm modeller aynı test kümesinde tam yer gerçekliği maskeleri üzerinde IoU ve Dice metrikleriyle değerlendirildi:
+
+| Deney | Etiketleme Bütçesi | Kayıp Stratejisi | Test IoU | Test Dice | Tam Denetime Oran |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EXP-1 | %100 (65.536 piksel) | Standart BCE | 0.6862 | 0.7789 | %100.0 |
+| EXP-2 | %1 (655 nokta) | Kısmi CE (pfCE) | 0.6887 | 0.7833 | %100.3 |
+| EXP-3 | %5 (3.276 nokta) | Kısmi CE (pfCE) | 0.6780 | 0.7724 | %98.8 |
+| EXP-4 | %1 (655 nokta) | Naive BCE | 0.0000 | 0.0000 | %0.0 |
+
+## Neden %1 Nokta ve pfCE Tam Denetime Eşdeğer Performans Verdi
+
+Kısmi Çapraz Entropi kaybında etiketlenmemiş pikseller kayıp hesabından tamamen maskelenir ve gradyan yalnızca işaretli noktalardan akar. EXP-2 deneyinde görüntü başına yalnızca 655 nokta ile 0.6887 IoU ve 0.7833 Dice elde edildi. Böylece etiketleme maliyeti yaklaşık %99 azalırken tam denetim performansına ulaşıldı. Kısa 5 epoch eğitim rejiminde seyrek temsili noktalar, yoğun kıyı sınırlarındaki etiket belirsizliği gürültüsünü de azalttı.
+
+![Yüzde 1 nokta etiketi ve Kısmi Çapraz Entropi ile eğitilen EXP-2 ResNet34-UNet uydu su kütlesi segmentasyon tahminleri](/media/wbs-exp2-pfce-predictions.png)
+
+## Naive BCE Neden Tamamen Çöktü
+
+EXP-4 deneyi, etiketlenmemiş pikselleri kayıp dışına almanın isteğe bağlı bir iyileştirme değil zorunluluk olduğunu kanıtlıyor. Etiketlenmemiş %99 piksel arka plan kabul edildiğinde gradyan ezici bir negatif önyargı üretiyor. Model tüm görüntüyü sıfır tahmin ederek eğitim kaybını yapay biçimde 0.02 civarına düşürüyor ancak test kümesinde 0.0000 IoU ve 0.0000 Dice ile tamamen çöküyor.
+
+![Yüzde 1 nokta etiketi ve Naive BCE ile eğitilen EXP-4 modelinin tamamen arka plan tahminine çöküşü](/media/wbs-exp4-naive-collapse.png)
+
+## Üretim Hattı İçin Sonraki Adımlar
+
+Üretim ölçeğinde bu yaklaşım, yalnızca belirsiz kıyı pikselleri için insan tıklaması isteyen aktif öğrenme, dar nehirler için sınıf dengeli örnekleme ve sınır kararlılığını artıran test zamanı artırma adımlarıyla doğrudan birleştirilebilir.

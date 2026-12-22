@@ -1,0 +1,54 @@
+---
+schemaVersion: 1
+id: post-nitro-kernel-fedora-tr
+slug: fedora-45-secure-boot-nvidia-bozmadan-ozel-zen3-cekirdegi
+locale: tr
+translationGroupId: post-nitro-kernel-fedora
+title: "Fedora 45 Üzerinde Secure Boot ve NVIDIA Kırmadan Özel Zen 3 Çekirdeği Derlemek"
+summary: "228 beyaz listeli modül, PREEMPT_LAZY, NTSYNC, sched_ext, akmod-nvidia 620.85.02 ve evdi DKMS ile Secure Boot altında çalışan 7.3.10-nitro.znver3 RPM üretim hattı."
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-nitro-kernel-fedora.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Linux Kernel
+  - Fedora
+  - Secure Boot
+  - RPM
+  - NVIDIA akmods
+  - DKMS
+repositoryUrl: "https://github.com/karsterr/nitro-kernel"
+---
+## Neden Hibrit ve Tekrar Üretilebilir Bir Hat
+
+Sıfırdan elle düzenlenmiş bir `.config` dosyasını her çekirdek sürümünde ayakta tutmak kolayca kırılır. Öte yandan standart dağıtım çekirdeğinde kalmak Zen 3 yerel derleme iyileştirmelerini, düşük gecikmeli zamanlayıcı ayarlarını ve kendi `acer-wmi` yamamı dışarıda bırakır.
+
+`nitro-kernel` deposu tüm çekirdek ağacı yerine yalnızca dört küçük bildirimsel girdi tutarak bu dengeyi kuruyor:
+
+1. AMD Zen 3 odaklı Kconfig parçası: `CONFIG_X86_NATIVE_CPU=y`, `amd-pstate-epp`, `PREEMPT_LAZY`, `HZ=1000`, `MGLRU`, `TCP BBR`, `zstd` zram, gömülü `NTSYNC` ve `BTF` destekli `sched_ext`.
+2. `make localmodconfig` sırasında USB depolama, NTFS/exFAT, Android paylaşımı, KVM-AMD, WireGuard, Docker ağı ve `nfqueue` modüllerinin düşmesini engelleyen beyaz liste.
+3. Acer Nitro AN515-45 için yerel `acer-wmi` donanım yaması.
+4. Resmi Fedora çekirdeğini GRUB `index=1` yedeğinde koruyan yerel RPM derleme ve kurulum betikleri.
+
+## Fedora 45 Canlı Doğrulama Sonuçları
+
+`ccache gcc` ve `make binrpm-pkg` ile derleyip Secure Boot açık Acer Nitro AN515-45 cihazımda kurulum yaptıktan sonra temiz açılışta alınan canlı veriler:
+
+- Çalışan çekirdek: `7.3.10-nitro.znver3`
+- Sistem durumu: `systemctl --failed` çıktısında sıfır hatalı servis
+- Açılış süresi: 1.58 saniye çekirdek, 4.88 saniye grafik oturumu
+- Yüklü modül: 228 beyaz listeli modülden 152 aktif modül
+- Grafik yığını: `akmod-nvidia 620.85.02` üzerinde `NVIDIA GeForce RTX 3060 Laptop GPU`, `amdgpu` ve `evdi 1.15.1` birlikte aktif
+
+## Gerçek Hata Ayıklama Gerektiren Beş Fedora Tuzağı
+
+Vanilla Linux kaynağını Fedora Secure Boot ve RPM Fusion ile sorunsuz çalıştırmak için beş ince teknik engel çözüldü:
+
+- Fedora `akmods`, `uname -r` içinde çift tire gördüğünde derlemeyi reddeder; bu nedenle `CONFIG_LOCALVERSION` değerinde `-nitro.znver3` gibi noktalı biçim gerekir.
+- Vanilla çekirdekte açık gelen `CONFIG_INTEGRITY_CA_MACHINE_KEYRING`, DKMS ve `akmods` tarafından üretilen kendinden imzalı MOK anahtarlarını reddeder; kapatılması gerekir.
+- Çekirdek içi XZ açıcısı varsayılan `CRC64` sıkıştırmasını kabul etmez; yeniden sıkıştırmada `xz --check=crc32` şarttır.
+- `akmods` yetkisiz kullanıcıyla çalıştığı için başlık dosyaları `/usr/src/kernels/` altında okunabilir olmalı ve `kernel-devel-nitro` köprü RPM paketi gerekli `Provides` kayıtlarını sağlamalıdır.
+- `CONFIG_DEBUG_INFO_REDUCED=y` ayarı `BTF` ve `sched_ext` desteğini sessizce düşürür.
+
+Bu kuralların tamamı açık [nitro-kernel](https://github.com/karsterr/nitro-kernel) betiklerine işlendi ve adım adım [Fedora Secure Boot ve akmods rehberinde](/tr/rehberler/fedora-secure-boot-ozel-cekirdek-akmods/) anlatıldı.

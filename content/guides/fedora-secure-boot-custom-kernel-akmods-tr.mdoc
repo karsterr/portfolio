@@ -1,0 +1,108 @@
+---
+schemaVersion: 1
+id: guide-fedora-sb-akmods-tr
+slug: fedora-secure-boot-ozel-cekirdek-akmods
+locale: tr
+translationGroupId: guide-fedora-sb-akmods
+title: "Fedora'da Secure Boot, akmod-nvidia ve DKMS ile Özel Linux Çekirdeği Derleme"
+summary: "Vanilla Linux çekirdeğini Fedora üzerinde Secure Boot, akmod-nvidia, DKMS evdi ve sched_ext ile sorunsuz çalıştırmak için canlı doğrulanmış beş kritik derleme, imzalama ve paketleme kuralı."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-fedora-sb-akmods.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Linux Kernel
+  - Fedora 45
+  - Secure Boot
+  - akmods
+  - DKMS
+  - GCC
+---
+Fedora üzerinde vanilla Linux kaynağından çekirdek derlemek, Secure Boot açıkken `akmod-nvidia` ve `evdi` gibi DKMS modüllerinin otomatik derlenip yüklenmesini isteyene kadar kolaydır. Beş somut paketleme ve çekirdek yapılandırma kuralı aynı anda sağlanmadığında sistem sessizce veya şifreli hata mesajlarıyla takılır. Aşağıdaki tüm kurallar Secure Boot etkin Fedora 45 üzerinde `7.3.10-nitro.znver3`, `akmod-nvidia 620.85.02` ve `evdi 1.15.1` ile canlı doğrulanmıştır.
+
+Özel çekirdek kurmadan önce GRUB menüsünde en az bir resmi Fedora çekirdeğini her zaman geri dönüş girdisi olarak koruyun.
+
+## 1. `CONFIG_LOCALVERSION` İçinde İkinci Tire Kullanmayın
+
+Fedora `akmods` sistemi, çekirdek dışı sürücü için RPM spec üretirken `kmodtool` kullanır. `uname -r` çıktısında iki tire bulunursa `rpmbuild` derlemeyi hemen `Invalid version (double separator '-')` hatasıyla reddeder.
+
+Yerel sürüm ekinde nokta kullanın:
+
+```ini
+# akmods ve rpmbuild için geçerli
+CONFIG_LOCALVERSION="-nitro.znver3"
+
+# Çift ayırıcı hatasıyla akmods derlemesini bozar
+# CONFIG_LOCALVERSION="-nitro-znver3"
+```
+
+Bu ayar `7.3.10-nitro.znver3` sürümünü üretir ve `kmodtool` tarafından sorunsuz kabul edilir.
+
+## 2. MOK Anahtarları İçin Machine Keyring CA Filtresini Kapatın
+
+Secure Boot açıkken `akmods` modülleri `/etc/pki/akmods/certs/public_key.der`, DKMS ise `/var/lib/dkms/mok.pub` anahtarıyla imzalar. Bu iki sertifika da X.509 CA bayrağı taşımayan kendinden imzalı uç sertifikalardır.
+
+Vanilla çekirdekte `CONFIG_INTEGRITY_CA_MACHINE_KEYRING=y` açık bırakılırsa çekirdek `.machine` anahtarlığına yalnızca CA bayraklı sertifikaları alır. Kayıtlı MOK anahtarlarınız açılışta yok sayılır ve modül yükleme `Loading of module with unavailable key is rejected` hatasıyla düşer.
+
+Kconfig parçanıza şu iki satırı ekleyin:
+
+```ini
+CONFIG_INTEGRITY_CA_MACHINE_KEYRING=n
+CONFIG_INTEGRITY_CA_MACHINE_KEYRING_MAX=n
+```
+
+Çekirdeği yeniden derlemeden önce acil kurtarma gerekirse `.ko` modülünü çekirdeğin kendi `certs/signing_key.pem` ve `certs/signing_key.x509` ikilisiyle `scripts/sign-file` kullanarak imzalayabilirsiniz.
+
+## 3. Elle İmzalanan `.ko.xz` Modüllerini `CRC32` ile Sıkıştırın
+
+Linux çekirdeğinin yerleşik XZ açıcısı, `xz` komutunun varsayılan `CRC64` kontrol toplamını desteklemez. Bir modülü açıp imzaladıktan sonra düz `xz` ile sıkıştırırsanız `modprobe` komutu `decompression failed with status 6` ve `Invalid argument` hatası verir.
+
+Her zaman `--check=crc32` ve 1 MiB sözlük parametresi kullanın:
+
+```sh
+xz -f --check=crc32 --lzma2=dict=1MiB module.ko
+```
+
+## 4. Başlıkları `/usr/src/kernels` Altına Kurun ve RPM Köprüsü Ekleyin
+
+Vanilla `make binrpm-pkg` çıktısı Fedora'nın iki beklentisini tek başına karşılamaz:
+
+1. `akmods` root olmayan `akmods` kullanıcısıyla çalışır. `/lib/modules/<ver>/build` bağlantısı `700` izinli `/home/...` altına gidiyorsa başlıkları okuyamaz. Dış modül derleme dosyalarını `scripts/package/install-extmod-build` ile `/usr/src/kernels/<ver>` altına `root:root` ve `a+rX` izinleriyle kurun.
+2. Upstream `binrpm-pkg` paketi `kernel-uname-r` ve `kernel-devel-uname-r` RPM `Provides` kayıtlarını üretmez. Bu kayıtlar olmadan `dnf`, üretilen `kmod-nvidia` paketini kurmayı reddeder.
+
+Tam `uname -r` sürümünüz için bu iki sanal yeteneği sunan küçük bir `kernel-devel-nitro` köprü RPM paketi kurun:
+
+```spec
+Provides: kernel-uname-r = %{kver}
+Provides: kernel-devel-uname-r = %{kver}
+```
+
+Bu köprü kurulduktan sonra `akmods --kernels <ver>` komutu NVIDIA sürücüsünü standart Fedora araçlarıyla derleyip kurar.
+
+## 5. `sched_ext` İçin Tam BTF Desteğini ve GCC Uyumunu Koruyun
+
+Derleme boyutunu küçültmek için `CONFIG_DEBUG_INFO_REDUCED=y` açmak, `CONFIG_DEBUG_INFO_BTF` desteğini sessizce düşürerek `sched_ext` özelliğini kapatır. Şu ayarları birlikte açık tutun:
+
+```ini
+CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y
+CONFIG_DEBUG_INFO_REDUCED=n
+CONFIG_DEBUG_INFO_BTF=y
+CONFIG_SCHED_CLASS_EXT=y
+```
+
+Derleyici olarak GCC kullanmak, Fedora'nın `akmod-nvidia` ve DKMS `evdi` paketlerinin ek `CC=` geçersiz kılmaları olmadan derlenmesini sağlar.
+
+## 6. Çekirdeği İmzalayın ve Canlı Doğrulayın
+
+`vmlinuz` dosyasını kayıtlı MOK anahtarınızla `sbsign` üzerinden imzalayın, initramfs ve GRUB girdisini oluşturun, sistemi yeniden başlatın ve tüm katmanları tek seferde doğrulayın:
+
+```sh
+uname -r
+mokutil --sb-state
+nvidia-smi
+lsmod | grep -E 'nvidia|evdi'
+cat /sys/kernel/sched_ext/state 2>/dev/null || true
+```
+
+Beş kontrol de temiz geçtiğinde Secure Boot altında birinci sınıf bir Fedora çekirdeği gibi davranan, tekrar üretilebilir bir özel çekirdek hattınız olur.

@@ -1,0 +1,42 @@
+---
+schemaVersion: 1
+id: post-restic-rclone-321-tr
+slug: sifir-bulut-kilidi-321-sifreli-yedekleme-restic-rclone
+locale: tr
+translationGroupId: post-restic-rclone-321
+title: "Sıfır Bulut Kilidiyle Kişisel 3-2-1 Şifreli Yedekleme Mimarisi: restic ve rclone"
+summary: "Google Drive denetimiyle 43 şifresiz kurtarma dosyasını temizleyip çekirdek veriyi kod depolarından ayırarak HDD ve şifreli bulut yedeklemesini nasıl otomatikleştirdim?"
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-restic-rclone-321.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - restic
+  - rclone
+  - systemd
+  - Linux
+  - Google Cloud OAuth
+---
+## Neden Sıradan Bulut Eşitlemesi Yedek Değildir
+
+Yedekleme mimarimi kurmadan önce Google Drive hesabımda çift PDF kopyaları, eski okul klasörleri ve üçüncü parti bulutta şifresiz duran 43 adet 2FA ve hesap kurtarma dosyası birikmişti. Düz dosya eşitlemesi iki temel testte kalır: yanlışlıkla silinen bir dosya bulutta da kaybolur ve hassas belgeler sağlayıcı tarafında açık biçimde durur.
+
+## Çekirdek Veriyi Yeniden Üretilebilir Koddan Ayırmak
+
+`node_modules`, sanal ortamlar ve derleme önbelleklerini buluta göndermek hem bant genişliğini hem depolama kotasını boşa harcar. Çalışma makinemdeki veriyi iki net etikete ayırdım:
+
+- **Core (`10.88 GiB`):** `~/Documents`, Obsidian bilgi kasam, `~/Pictures`, yerel veritabanı yedekleri, `~/.ssh` ve `~/.gnupg`. Bu kapsam hem harici `NITRO_BACKUP` diskine hem şifreli Google Drive deposuna gider.
+- **Projects (`734 MiB`):** Derleme artıkları dışlanmış `~/projects` ağacı. Aktif depolar zaten GitHub üzerinde tutulduğu için bu kapsam yalnızca yerel şifreli HDD yedeğinde yer alır.
+
+Otomasyonu açmadan önce Drive içeriğini salt okunur denetledim, 43 şifresiz kurtarma dosyasını yerel `chmod 700` kurtarma klasörüne taşıyarak yalnızca şifreli `restic` snapshot içine aldım ve gereksiz kopyaları temizledim.
+
+## Sağlayıcı Bağımlılığı Olmadan Çift Hedefli Otomasyon
+
+Her iki hedef, tek bir `nitro-backup` betiği ve her akşam 22:30'da tetiklenen yetkisiz `systemd --user` zamanlayıcısıyla yönetilen AES-256 şifreli `restic` depoları kullanıyor:
+
+- Harici disk bağlıysa dosya sistemi etiketi üzerinden `udisksctl` ile otomatik bağlanıyor; bağlı değilse sistemi kilitlemeden uyarı verip bulut adımına geçiyor.
+- Uzak hedef kendi Google Cloud OAuth istemcimle `rclone:gdrive:Encrypted-Backups/nitro` yoluna yazıyor ve ortak hız sınırlarına takılmıyor.
+- Saklama politikası `--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune` ile otomatik budanıyor.
+
+İlk canlı doğrulamada harici HDD yedekleri ile şifreli Drive üzerindeki `0f404e62` snapshot kaydı doğrulandı; ayrıca günlük dosya erişimi için `rclone-gdrive.service` üzerinden `~/Drive` bağlantısı açık tutuldu. Tüm kurulum adımlarını [restic ve rclone şifreli yedekleme rehberinde](/tr/rehberler/restic-rclone-kisisel-oauth-sifreli-yedekleme/) paylaştım.

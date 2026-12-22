@@ -1,0 +1,43 @@
+---
+schemaVersion: 1
+id: post-dreamshift-pid-reuse-tr
+slug: dreamshift-worktree-pid-reuse-race-condition-avlamak
+locale: tr
+translationGroupId: post-dreamshift-pid-reuse
+title: "Açık Kaynakta Gerçek Bir Race Condition Avlamak: dreamshift PR #5499"
+summary: "Bir iş başvurusu sırasında kod tabanına girip Node.js, TypeScript ve Go katmanlarında birleştirilen üç güvenilirlik hatasını nasıl tespit edip kapattım?"
+status: published
+publishedAt: "2026-12-20"
+cover: "/media/post-dreamshift-pid-reuse.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - TypeScript
+  - Node.js
+  - Go
+  - Git Worktrees
+  - Linux Systems
+repositoryUrl: "https://github.com/dreamshiftdev/dreamshift"
+---
+## Sadece CV Göndermek Yerine Kod Tabanını İncelemek
+
+Dreamshift yazılım mühendisliği ilanına başvururken yalnızca sabit bir özgeçmiş göndermek istemedim. Proje açık kaynak olduğu ve Linux üzerinde yalıtılmış Git worktree ortamlarında arka plan ajanları çalıştırdığı için depoyu yerelde kurdum, testleri çalıştırdım ve süreç temizliği, proxy ayrıştırma ve relay kapanış sınırlarını incelemeye başladım.
+
+## PR #5499: Worktree ve PID Yeniden Kullanımı Hatası
+
+`kit/lib/leftovers.mjs` içindeki temizlik rutini, eski bir worktree altında kalan süreçleri durdurmaya çalışıyor ve durmayan kimlikleri `failedPids` dizisinde topluyordu.
+
+Sorun hemen sonraki satırdaydı: temizlik kodu `failedPids` durumuna bakmadan `git worktree remove` çalıştırıyordu. Bir süreç sonlandırma sinyaline direndiğinde ya da işletim sistemi PID değerini hızla yeniden atadığında, aktif çalışan bir çalışma ağacı silinme riski doğuyordu.
+
+[PR #5499](https://github.com/dreamshiftdev/dreamshift/pull/5499) içinde `git worktree remove` öncesinde `failedPids` kontrolü eklendi. Güvenli biçimde durmayan herhangi bir PID kaldığında worktree silinmek yerine korunuyor ve kalan süreç kimlikleri çağırana açıkça raporlanıyor. Değişiklik `kit/test/leftovers.test.mjs` içine eklenen regresyon testleriyle doğrulandı.
+
+## Ertesi Gün Birleştirilen İki Ek Güvenilirlik Düzeltmesi
+
+Ağ ve relay katmanını incelemeye devam edince iki ince kenar durum daha yakaladım:
+
+- **[PR #5921](https://github.com/dreamshiftdev/dreamshift/pull/5921):** `deploy/proxy-forward.mjs` içindeki `parseUpstream` fonksiyonu WHATWG `URL.port` davranışına güveniyordu; ancak standart HTTP 80 ve HTTPS 443 portlarında `u.port` boş döner. Varsayılan port çözümlemesi eklendi, 1 ile 65535 arası sıkı doğrulama konuldu ve bozuk URL/kimlik çözme hatalarının çökme yerine temiz biçimde `null` dönmesi sağlandı.
+- **[PR #5937](https://github.com/dreamshiftdev/dreamshift/pull/5937):** Hem `deploy/taskdesk-relay.mjs` hem `native/go/cmd/taskdesk-relay/main.go` tarafında tamponlanmış çıkış karesi yazılırken istemcinin kopması veya değişmesi erken kapanmaya ve çift bitiş çağrısına yol açabiliyordu. Son yazma yaşam döngüsü Node.js ve Go arasında hizalandı ve dört istemci-sunucu eşleşmesinin tamamında test edildi.
+
+## Çıkarım
+
+Etkili açık kaynak katkısı büyük yeniden yazımlar gerektirmez. Süreç sonlandırma, varsayılan protokol portları ve tamponlu kapanış gibi sınır koşullarını incelemek hem gerçek üretim hatalarını yakalar hem yabancı bir sistemde arıza analizi yapabildiğinizi somut biçimde gösterir.

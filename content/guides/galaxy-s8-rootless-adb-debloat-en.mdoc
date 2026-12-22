@@ -1,0 +1,125 @@
+---
+schemaVersion: 1
+id: guide-galaxy-s8-debloat-en
+slug: galaxy-s8-rootless-adb-golden-debloat-guide
+locale: en
+translationGroupId: guide-galaxy-s8-debloat
+title: "Galaxy S8 Rootless ADB Golden Debloat Profile Without Bootloops"
+summary: "A boot-verified ADB debloat and performance profile for a permanently bootloader-locked Samsung Galaxy S8 SM-G950U: dropping active packages from 377 to 206, cutting ZRAM pressure from 720 MB to 0 MB, and listing every RescueParty red-zone package never to touch."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-galaxy-s8-debloat.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Android
+  - ADB
+  - Samsung One UI
+  - GNU/Linux
+  - Bash
+---
+North American Qualcomm Samsung Galaxy S8 units such as the `SM-G950U` on Bit 8 firmware (`G950USQU8DZE2`) have a permanently locked bootloader. Custom ROMs and root are off the table, yet stock carrier bloat, Bixby services, and background telemetry easily consume half of the device's 4 GB RAM.
+
+Blindly running generic debloat scripts on One UI 1.0 triggers Android RescueParty and forces a factory reset. The profile below is boot-verified on `SM-G950U` running Android 9 / One UI 1.0: `25.4s` normal cold boot, `206` active packages down from `377`, `0` crashes, `1.66 GB` available memory out of `3.43 GB`, and ZRAM pressure reduced from `720 MB` to `0 MB`.
+
+## 1. Red-Zone Packages Never to Uninstall
+
+Before touching `pm uninstall`, lock down the strict boundary that keeps One UI out of RescueParty bootloops:
+
+- **Core Android and WebView plumbing**: keep `com.google.android.webview`, `com.google.android.packageinstaller`, `com.google.android.ext.services`, `com.google.android.ext.shared`, `com.google.android.setupwizard`, and `com.google.android.configupdater`.
+- **Stock Samsung UI apps**: do not run `pm uninstall` on `com.samsung.android.dialer`, `com.samsung.android.incallui`, `com.samsung.android.app.telephonyui`, `com.samsung.android.contacts`, `com.samsung.android.messaging`, `com.sec.android.app.camera`, or `com.samsung.android.calendar`. Hide them from the launcher instead.
+- **Core Samsung framework, DeX, Knox, and Security agents**: never touch `com.samsung.android.providers.context`, `com.samsung.desktopsystemui`, `com.sec.android.desktopmode.uiservice`, `com.sec.android.app.desktoplauncher`, `com.sec.android.app.SecSetupWizard`, `kgclient`, `rlc`, `mdm`, `klmsagent`, `knox.*`, `sec.enterprise.*`, `securitylogagent`, `sdhms`, `themecenter`, `themestore`, `wallpaper.*`, `aodservice`, or `galaxyfinder`.
+- **Avoid bulk AOT compilation**: do not run system-wide `cmd package compile -m speed` across every package.
+
+## 2. Remove Carrier, Bixby, Edge, and Bundled Bloat
+
+Connect over USB with USB Debugging enabled and verify `adb devices`. The golden baseline removes `161` boot-safe carrier, social, Bixby, VR, Edge panel, AR sticker, and bundled Google media packages (`377 -> 216` active), leaving core UI intact.
+
+Key safe categories to uninstall via `pm uninstall --user 0`:
+
+- Carrier stubs: `com.sprint.*`, `com.samsung.sprint.chameleon`, `com.sec.omadmspr*`, `com.sec.sprextension*`, `com.hiya.star`, `com.lookout`.
+- Preloaded third-party apps: `com.facebook.*`, `com.instagram.android`, `com.amazon.*`, `flipboard.boxer.app`.
+- Bixby and Edge panels: `com.samsung.android.bixby.*`, `com.samsung.android.app.spage`, `com.samsung.systemui.bixby2`, `com.samsung.android.visionintelligence`, `com.samsung.android.app.appsedge`, `com.samsung.android.app.clipboardedge`, `com.samsung.android.app.taskedge`, `com.samsung.android.app.cocktailbarservice`.
+- Unused Samsung extras: `com.samsung.android.game.*`, `com.samsung.android.hmt.vrsvc`, `com.samsung.android.scloud`, `com.samsung.android.samsungpass*`, `com.samsung.android.spayfw`, `com.samsung.android.rubin.app`, `com.sec.android.diagmonagent`, `com.wssyncmldm`.
+- Optional Google user apps: `com.google.android.googlequicksearchbox`, `com.google.android.apps.docs`, `com.google.android.videos`, `com.google.android.apps.photos`, `com.google.android.apps.maps`, `com.google.android.gm`, `com.google.android.youtube`, `com.google.ar.core`, `com.google.vr.vrcore`.
+
+## 3. Optional Boot-Safe De-Google Step with Mandatory WebView Handover
+
+If you want to remove Chrome, Play Store, and GSF for a dedicated Wi-Fi utility device (`216 -> 206` active packages), **switch the active WebView provider before uninstalling Chrome**. Skipping this step breaks every app that renders web content.
+
+```sh
+adb shell cmd webviewupdate enable-redundant-packages
+adb shell pm enable com.google.android.webview
+adb shell cmd webviewupdate set-webview-implementation com.google.android.webview
+
+for p in \
+  com.android.chrome com.android.vending \
+  com.google.android.gms.policy_sidecar_aps com.google.android.gsf \
+  com.google.android.backuptransport com.google.android.partnersetup \
+  com.google.android.apps.restore com.google.android.syncadapters.calendar \
+  com.google.android.syncadapters.contacts com.google.android.onetimeinitializer; do
+  adb shell pm uninstall --user 0 "$p"
+done
+
+adb shell pm disable-user --user 0 com.google.android.gms
+adb shell appops set com.google.android.gms POST_NOTIFICATION ignore
+adb shell appops set com.google.android.gms RUN_IN_BACKGROUND ignore
+adb shell appops set com.google.android.gms RUN_ANY_IN_BACKGROUND ignore
+```
+
+On a Wi-Fi-only device, keep Wi-Fi and Bluetooth alive in Airplane Mode and hide dead cellular status icons:
+
+```sh
+adb shell settings put secure icon_blacklist "no_sim,mobile,phone_signal,phone_evdo_signal,data_connection"
+adb shell settings put global airplane_mode_radios "cell,nfc,wimax"
+```
+
+## 4. Tune Responsiveness, Memory, and UFS Storage
+
+Apply conservative One UI settings that cut animation latency, disable unused gesture sensors, cap cached processes for 4 GB RAM, run UFS TRIM, and profile-compile only the four core UI packages:
+
+```sh
+adb shell '
+settings put secure sem_perfomance_mode 1
+settings put global window_animation_scale 0.25
+settings put global transition_animation_scale 0.25
+settings put global animator_duration_scale 0.25
+settings put system reduce_animations 1
+settings put secure long_press_timeout 250
+settings put secure multi_press_timeout 200
+settings put global edge_enable 0
+settings put system aod_mode 0
+settings put system master_motion 0
+settings put global wifi_scan_always_enabled 0
+settings put global ble_scan_always_enabled 0
+settings put system android.wallpaper.settings_systemui_transparency 0
+settings put system lockscreen_wallpaper_transparent 0
+settings put global activity_manager_constants "max_cached_processes=16,background_settle_time=30000"
+bmgr enable false
+sm fstrim
+for p in com.sec.android.app.launcher com.android.systemui com.android.settings com.google.android.webview; do
+  cmd package compile -m speed-profile "$p"
+done
+pm trim-caches 999999999999
+'
+```
+
+Finally, replace the animated stock Infinity wallpaper with a plain static black wallpaper to reclaim ~63 MB of resident RAM and constant GPU redraws.
+
+## 5. Mandatory Cold-Boot Verification
+
+Never assume a profile is safe until it survives a full reboot cleanly:
+
+```sh
+adb reboot
+adb wait-for-device
+adb shell '
+getprop sys.boot_completed
+getprop persist.sys.safemode
+getprop sys.rescue_boot_count
+pm list packages -e | wc -l
+free -m
+'
+```
+
+Verify `sys.boot_completed` returns `1`, `safemode` and `rescue_boot_count` remain empty, and `free -m` confirms low swap pressure with over 1.5 GB available RAM.

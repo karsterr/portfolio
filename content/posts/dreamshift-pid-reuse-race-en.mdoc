@@ -1,0 +1,43 @@
+---
+schemaVersion: 1
+id: post-dreamshift-pid-reuse-en
+slug: catching-worktree-pid-reuse-race-condition-dreamshift
+locale: en
+translationGroupId: post-dreamshift-pid-reuse
+title: "Catching a Worktree PID-Reuse Cleanup Race in dreamshift"
+summary: "How reading the codebase during a job application led to three merged upstream reliability PRs in dreamshiftdev/dreamshift across Node.js, TypeScript, and Go."
+status: published
+publishedAt: "2026-12-20"
+cover: "/media/post-dreamshift-pid-reuse.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - TypeScript
+  - Node.js
+  - Go
+  - Git Worktrees
+  - Linux Systems
+repositoryUrl: "https://github.com/dreamshiftdev/dreamshift"
+---
+## Reading Code Instead of Only Sending a Resume
+
+When I applied for a software engineering role at Dreamshift, I did not want my application to sit as a static PDF. Because the project is open source and runs background coding agents inside isolated Git worktrees on Linux, I cloned the repository, ran the test suite locally, and started auditing failure paths around process cleanup, proxy parsing, and relay shutdowns.
+
+## The Worktree and PID-Reuse Bug in PR #5499
+
+In `kit/lib/leftovers.mjs`, the leftover cleanup routine attempted to stop orphaned agent processes belonging to a stale worktree and collected any PIDs that could not be stopped cleanly into `failedPids`.
+
+The bug was what happened immediately afterward: cleanup still executed `git worktree remove` unconditionally. If an agent process ignored termination or the operating system recycled the PID before verification completed, the cleanup path could delete an active working tree right out from under a live process.
+
+My fix in [PR #5499](https://github.com/dreamshiftdev/dreamshift/pull/5499) inspects `failedPids` before calling `git worktree remove`. When any PID fails to stop safely, the worktree is preserved and the remaining PIDs are surfaced explicitly to the caller instead of silently destroying active state. I backed the change with deterministic regression tests in `kit/test/leftovers.test.mjs`.
+
+## Two Additional Reliability Fixes Merged the Next Day
+
+Digging further into the networking and relay layers uncovered two more subtle edge cases that were merged upstream:
+
+- **[PR #5921](https://github.com/dreamshiftdev/dreamshift/pull/5921):** In `deploy/proxy-forward.mjs`, `parseUpstream` relied on WHATWG `URL.port`, which intentionally returns an empty string for default HTTP port 80 and HTTPS port 443. I restored explicit default port resolution, enforced strict 1 to 65535 validation, and made malformed URL and credential decoding return `null` cleanly instead of throwing uncaught errors.
+- **[PR #5937](https://github.com/dreamshiftdev/dreamshift/pull/5937):** Across both `deploy/taskdesk-relay.mjs` and `native/go/cmd/taskdesk-relay/main.go`, a client disconnecting or being replaced while a buffered exit frame was still flushing could trigger premature shutdown or duplicate finish calls. I aligned the final-write linger lifecycle across Node.js and Go and verified all four client-server pairings with automated tests.
+
+## Engineering Takeaway
+
+Good open-source contributions do not require massive rewrites. Auditing boundary conditions like process termination, default protocol ports, and buffered shutdown frames catches real production bugs while proving how you reason about failure modes in unfamiliar systems.

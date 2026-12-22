@@ -1,0 +1,189 @@
+---
+schemaVersion: 1
+id: guide-restic-rclone-tr
+slug: restic-rclone-kisisel-oauth-sifreli-yedekleme
+locale: tr
+translationGroupId: guide-restic-rclone
+title: "Kişisel OAuth rclone Bağlantısı ve Şifreli Çift Hedefli restic Yedekleme Rehberi"
+summary: "Kendi Google Cloud OAuth istemcinizle hız limitine takılmayan rclone FUSE bağlantısı, istemci tarafı şifreli çift hedefli restic yedekleme betiği ve günlük rootless systemd zamanlayıcısı kurulumu."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-restic-rclone-oauth.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - restic
+  - rclone
+  - systemd
+  - Google Drive
+  - GNU/Linux
+  - Bash
+---
+`rclone` aracını ortak varsayılan Google Drive istemci kimliğiyle kullanmak, büyük şifreli yedek yüklemelerinde kısa sürede hız limitine takılır. Kendi Google Cloud OAuth masaüstü istemcinizi oluşturmak beş dakika sürer, ortak kota daralmasını ortadan kaldırır ve harici disk ile bulut arasında `restic` tabanlı istemci tarafı şifreli 3-2-1 yedekleme akışıyla temiz biçimde birleşir.
+
+## 1. Kişisel Google Cloud OAuth İstemcisi Oluşturun
+
+1. Google Cloud Console içinde Drive senkronizasyonu için hafif bir proje oluşturun.
+2. APIs and Services bölümünden **Google Drive API** servisini etkinleştirin.
+3. OAuth onay ekranını **External** ve **Testing** modunda yapılandırın, kendi Google hesabınızı **Test users** listesine ekleyin.
+4. Credentials ekranından **Desktop app** tipinde bir **OAuth client ID** üretin ve `client_id` ile `client_secret` değerlerini kopyalayın.
+
+`rclone` üzerinde `gdrive` uzak deposunu tanımlayın:
+
+```sh
+rclone config
+```
+
+Yeni uzak depo için `n` seçin, adına `gdrive` verin, depolama türü olarak `drive` seçin, kendi `client_id` ve `client_secret` bilginizi girin, `drive` kapsamını seçin ve yerel tarayıcı oturum açma adımını tamamlayın. Erişimi doğrulayın:
+
+```sh
+rclone lsd gdrive:
+```
+
+## 2. Google Drive'ı Rootless `systemd --user` Servisi ile Bağlayın
+
+Şifreli yedeklerin yanında `~/Drive` dizininden normal dosya erişimi de istiyorsanız `~/.config/systemd/user/rclone-gdrive.service` dosyasını oluşturun:
+
+```ini
+[Unit]
+Description=Google Drive Mount (rclone gdrive -> ~/Drive)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/mkdir -p %h/Drive
+ExecStart=/usr/bin/rclone mount gdrive: %h/Drive \
+  --vfs-cache-mode full \
+  --vfs-cache-max-size 2G \
+  --vfs-cache-max-age 24h \
+  --dir-cache-time 5m \
+  --poll-interval 1m \
+  --umask 022
+ExecStop=/usr/bin/fusermount3 -uz %h/Drive
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+```
+
+Servisi etkinleştirin:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now rclone-gdrive.service
+```
+
+## 3. İstemci Tarafı Şifreli `restic` Depolarını Başlatın
+
+Güçlü bir depo parolası üretin ve dosya izinlerini sıkılaştırın:
+
+```sh
+mkdir -p ~/.config/restic
+chmod 700 ~/.config/restic
+openssl rand -base64 36 > ~/.config/restic/password
+chmod 600 ~/.config/restic/password
+```
+
+Herhangi bir yedek yüklemeden önce bu parolanın bir kopyasını parola yöneticinizde saklayın. Parola kaybolursa şifreli bulut anlık görüntüleri geri açılamaz.
+
+Bulut ve harici disk depolarını başlatın:
+
+```sh
+restic -r rclone:gdrive:Encrypted-Backups/nitro \
+  --password-file ~/.config/restic/password init
+
+restic -r /run/media/"$USER"/NITRO_BACKUP/restic-nitro \
+  --password-file ~/.config/restic/password init
+```
+
+Hariç tutma listelerini kişisel belgeler için `~/.config/restic/excludes-core.txt`, kod klasörleri için `~/.config/restic/excludes-projects.txt` olarak ikiye ayırın; `node_modules`, `.venv`, `target`, `dist` ve derleme önbelleklerini dışlayın.
+
+## 4. Çift Hedefli Yedekleme Betiğini Yazın
+
+Harici disk takılıysa `udisksctl` ile otomatik bağlayan, diske `core` ve `projects`, Google Drive'a yalnızca `core` yedekleyen ve `7` günlük, `4` haftalık, `6` aylık saklama politikası uygulayan betiği `~/.local/bin/nitro-backup` konumuna yerleştirin:
+
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+PASS_FILE="${HOME}/.config/restic/password"
+EXCL_CORE="${HOME}/.config/restic/excludes-core.txt"
+EXCL_PROJ="${HOME}/.config/restic/excludes-projects.txt"
+HDD_LABEL="NITRO_BACKUP"
+HDD_DEV="/dev/disk/by-label/${HDD_LABEL}"
+HDD_MOUNT="/run/media/${USER}/${HDD_LABEL}"
+HDD_REPO="${HDD_MOUNT}/restic-nitro"
+DRIVE_REPO="rclone:gdrive:Encrypted-Backups/nitro"
+
+CORE_PATHS=("${HOME}/Documents" "${HOME}/Pictures" "${HOME}/.ssh" "${HOME}/.gnupg")
+PROJECT_PATHS=("${HOME}/projects")
+
+ensure_hdd() {
+  mountpoint -q "${HDD_MOUNT}" && return 0
+  [[ -e "${HDD_DEV}" ]] && udisksctl mount -b "${HDD_DEV}" --no-user-interaction >/dev/null
+}
+
+backup_tag() {
+  local repo="$1" tag="$2" excl="$3"; shift 3
+  restic -r "${repo}" --password-file "${PASS_FILE}" backup \
+    --tag "${tag}" --exclude-file "${excl}" --exclude-caches "$@"
+}
+
+prune_repo() {
+  restic -r "$1" --password-file "${PASS_FILE}" forget \
+    --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+}
+
+if ensure_hdd; then
+  backup_tag "${HDD_REPO}" core "${EXCL_CORE}" "${CORE_PATHS[@]}"
+  backup_tag "${HDD_REPO}" projects "${EXCL_PROJ}" "${PROJECT_PATHS[@]}"
+  prune_repo "${HDD_REPO}"
+fi
+
+backup_tag "${DRIVE_REPO}" core "${EXCL_CORE}" "${CORE_PATHS[@]}"
+prune_repo "${DRIVE_REPO}"
+```
+
+Harici disk takılı değilken betik hata verip durmaz; şifreli bulut yedeği normal biçimde tamamlanır.
+
+## 5. Düşük CPU ve G/Ç Önceliği ile Günlük Zamanlama
+
+`~/.config/systemd/user/nitro-backup.service`:
+
+```ini
+[Unit]
+Description=Encrypted dual backup (HDD + Google Drive restic)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/nitro-backup all
+Nice=15
+IOSchedulingClass=idle
+```
+
+`~/.config/systemd/user/nitro-backup.timer`:
+
+```ini
+[Unit]
+Description=Daily encrypted backup timer
+
+[Timer]
+OnCalendar=*-*-* 22:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Zamanlayıcıyı etkinleştirin, ardından anlık görüntüleri ve veri bütünlüğünü düzenli olarak doğrulayın:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now nitro-backup.timer
+restic -r rclone:gdrive:Encrypted-Backups/nitro --password-file ~/.config/restic/password snapshots --compact
+restic -r rclone:gdrive:Encrypted-Backups/nitro --password-file ~/.config/restic/password check --read-data-subset=5%
+```

@@ -1,0 +1,113 @@
+---
+schemaVersion: 1
+id: guide-kernel-b4-en
+slug: submitting-first-linux-kernel-patch-b4-patatt
+locale: en
+translationGroupId: guide-kernel-b4
+title: "Submitting Your First Linux Kernel Patch with b4 and patatt"
+summary: "A clean, modern workflow for sending an upstream Linux kernel patch without configuring git-send-email SMTP credentials: subsystem trees, checkpatch strict mode, Ed25519 signing with patatt, reflection tests, and the b4 web relay."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-kernel-b4-patatt.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Linux Kernel
+  - b4
+  - patatt
+  - Git
+  - C
+  - Ed25519
+---
+Submitting a first patch to the Linux kernel used to mean fighting SMTP app passwords, HTML email strippers, and line-wrapping mail clients before a maintainer ever saw your code. The modern `b4` and `patatt` toolchain removes most of that friction while preserving strict mailing-list discipline. This guide walks through the exact workflow I used to submit my first `platform/x86: acer-wmi` patch to `platform-driver-x86`, archived on [lore.kernel.org](https://lore.kernel.org/r/20261221-an515-45-quirk-v1-1-cdf08f119d03@gmail.com).
+
+## 1. Clone the Subsystem Integration Branch, Not Just Linus's Tree
+
+Subsystem maintainers apply patches against their own integration branches so conflicts stay minimal. For `platform/x86` drivers, clone or add the `pdx86` remote and base your work on `for-next`:
+
+```sh
+git clone --depth 200 --branch for-next \
+  https://git.kernel.org/pub/scm/linux/kernel/git/pdx86/platform-drivers-x86.git
+cd platform-drivers-x86
+```
+
+Install `b4` and `patatt` from your distribution packages or `pipx` if not already installed:
+
+```sh
+sudo dnf install -y b4 patatt
+```
+
+## 2. Create a Tracked Patch Series with `b4 prep`
+
+`b4 prep` creates a dedicated branch and tracks cover-letter metadata, change IDs, and revision history cleanly:
+
+```sh
+b4 prep -n an515-45-quirk
+```
+
+Make your code change, test it directly on real hardware or a target VM, and commit with a clear subsystem prefix, empirical proof in the commit message body, and your `Signed-off-by:` trailer:
+
+```sh
+git add drivers/platform/x86/acer-wmi.c
+git commit -s
+```
+
+Follow the subsystem commit subject convention strictly, for example `platform/x86: acer-wmi: Add Nitro AN515-45 quirk entry`, and document how you verified the change on hardware, such as `dmidecode` fields, `sensors` output, or `sysfs` paths.
+
+## 3. Run `checkpatch.pl --strict` and Build-Test Only the Touched Object
+
+Never send a patch before checking style and compiling the modified driver:
+
+```sh
+git format-patch -1 --stdout | ./scripts/checkpatch.pl --strict -
+```
+
+Fix every error, warning, and style check unless there is an explicit subsystem reason to keep an existing pattern. Also compile the modified file against your running kernel configuration or subsystem tree to verify zero compiler warnings.
+
+## 4. Populate Maintainers and Lists Automatically
+
+Let `b4` query `scripts/get_maintainer.pl` and populate the exact `To:` and `Cc:` headers inside the series cover metadata:
+
+```sh
+b4 prep --auto-to-cc
+b4 prep --show-info
+```
+
+Review the recipient list carefully. Make sure the subsystem maintainers and mailing list are present, and avoid adding unrelated reviewers manually.
+
+## 5. Generate an Ed25519 Key for `patatt`
+
+The `b4` web submission endpoint verifies sender authenticity cryptographically using `patatt` Ed25519 signatures rather than trusting unauthenticated HTTP requests. Generate a key once:
+
+```sh
+patatt genkey
+```
+
+Add the printed `[patatt]` configuration snippet to `~/.gitconfig` so `b4` signs outgoing patches automatically, then confirm your `user.name` and `user.email` match your `Signed-off-by:` line exactly.
+
+## 6. Dry-Run and Reflect to Your Own Inbox First
+
+Before touching any public mailing list, inspect the rendered MIME message locally and send a reflection copy to yourself:
+
+```sh
+b4 send --no-sign -o /tmp/patch-preview
+b4 send --web-auth-new
+```
+
+Complete the one-time email challenge from the kernel.org web endpoint using `b4 send --web-auth-verify <challenge-token>`. Once authorized, run a real end-to-end reflection test:
+
+```sh
+b4 send --reflect
+```
+
+Check your inbox carefully. Verify the subject prefix, diff formatting, line wrapping, `Signed-off-by:` line, and `To:`/`Cc:` addresses.
+
+## 7. Send Upstream and Track the Thread on `lore.kernel.org`
+
+When the reflection copy looks spotless, submit to the mailing list:
+
+```sh
+b4 send
+```
+
+Within a few minutes your patch appears on `lore.kernel.org` under the series `Message-Id`. If maintainers request changes, apply the feedback on the same `b4 prep` branch, update the changelog via `b4 prep --edit-cover`, run `checkpatch.pl --strict` again, and send `v2` cleanly with `b4 send`.

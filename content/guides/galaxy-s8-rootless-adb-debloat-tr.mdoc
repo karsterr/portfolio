@@ -1,0 +1,125 @@
+---
+schemaVersion: 1
+id: guide-galaxy-s8-debloat-tr
+slug: galaxy-s8-rootsuz-adb-altin-debloat-rehberi
+locale: tr
+translationGroupId: guide-galaxy-s8-debloat
+title: "Galaxy S8 İçin Bootloop Riski Olmadan Rootsuz ADB Altın Debloat Rehberi"
+summary: "Bootloader kilidi kalıcı kapalı Samsung Galaxy S8 SM-G950U için boot doğrulamalı ADB debloat ve performans profili: 377 paketten 206 pakete düşüş, ZRAM kullanımını 720 MB'tan 0 MB'a indirme ve RescueParty kırmızı bölge listesi."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-galaxy-s8-debloat.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Android
+  - ADB
+  - Samsung One UI
+  - GNU/Linux
+  - Bash
+---
+Bit 8 yazılımına sahip (`G950USQU8DZE2`) Kuzey Amerika Qualcomm `SM-G950U` Samsung Galaxy S8 cihazlarında bootloader kalıcı olarak kilitlidir. Root ve Custom ROM mümkün değildir; buna karşılık operatör yazılımları, Bixby servisleri ve arka plan telemetrisi 4 GB RAM'in yarısını kolayca tüketir.
+
+One UI 1.0 üzerinde genel internet listeleriyle körlemesine paket silmek Android RescueParty korumasını tetikler ve fabrika sıfırlamasına zorlar. Aşağıdaki profil Android 9 / One UI 1.0 çalıştıran `SM-G950U` üzerinde canlı `adb reboot` ile doğrulanmıştır: `25.4` saniye normal açılış, `377` yerine `206` aktif paket, `0` çökme, `3.43 GB` içinden `1.66 GB` kullanılabilir bellek ve `720 MB` seviyesinden `0 MB` seviyesine inen ZRAM baskısı.
+
+## 1. Asla Dokunulmayacak Kırmızı Bölge Paketleri
+
+`pm uninstall` çalıştırmadan önce One UI sistemini RescueParty döngüsünden koruyan kesin sınırı bilin:
+
+- **Zorunlu Android ve WebView çekirdekleri**: `com.google.android.webview`, `com.google.android.packageinstaller`, `com.google.android.ext.services`, `com.google.android.ext.shared`, `com.google.android.setupwizard` ve `com.google.android.configupdater` korunmalıdır.
+- **Stok Samsung arayüz uygulamaları**: `com.samsung.android.dialer`, `com.samsung.android.incallui`, `com.samsung.android.app.telephonyui`, `com.samsung.android.contacts`, `com.samsung.android.messaging`, `com.sec.android.app.camera` ve `com.samsung.android.calendar` için `pm uninstall` yapmayın; gerekirse başlatıcıdan gizleyin.
+- **Çekirdek Samsung çerçevesi, DeX, Knox ve Güvenlik servisleri**: `com.samsung.android.providers.context`, `com.samsung.desktopsystemui`, `com.sec.android.desktopmode.uiservice`, `com.sec.android.app.desktoplauncher`, `com.sec.android.app.SecSetupWizard`, `kgclient`, `rlc`, `mdm`, `klmsagent`, `knox.*`, `sec.enterprise.*`, `securitylogagent`, `sdhms`, `themecenter`, `themestore`, `wallpaper.*`, `aodservice` ve `galaxyfinder` paketlerine dokunmayın.
+- **Toplu AOT derlemeden kaçının**: tüm sistem paketlerine toplu `cmd package compile -m speed` uygulamayın.
+
+## 2. Operatör, Bixby, Edge ve Hazır Uygulama Temizliği
+
+USB Hata Ayıklama açıkken cihazı bağlayın ve `adb devices` çıktısını doğrulayın. Altın profil tabanı, çekirdek arayüze dokunmadan `161` boot-safe operatör, sosyal medya, Bixby, VR, Edge paneli, AR çıkartması ve hazır Google medya paketini kaldırır (`377 -> 216` aktif paket).
+
+`pm uninstall --user 0` ile güvenle kaldırılabilen ana gruplar:
+
+- Operatör paketleri: `com.sprint.*`, `com.samsung.sprint.chameleon`, `com.sec.omadmspr*`, `com.sec.sprextension*`, `com.hiya.star`, `com.lookout`.
+- Önceden kurulu üçüncü parti uygulamalar: `com.facebook.*`, `com.instagram.android`, `com.amazon.*`, `flipboard.boxer.app`.
+- Bixby ve Edge panelleri: `com.samsung.android.bixby.*`, `com.samsung.android.app.spage`, `com.samsung.systemui.bixby2`, `com.samsung.android.visionintelligence`, `com.samsung.android.app.appsedge`, `com.samsung.android.app.clipboardedge`, `com.samsung.android.app.taskedge`, `com.samsung.android.app.cocktailbarservice`.
+- Kullanılmayan Samsung ekleri: `com.samsung.android.game.*`, `com.samsung.android.hmt.vrsvc`, `com.samsung.android.scloud`, `com.samsung.android.samsungpass*`, `com.samsung.android.spayfw`, `com.samsung.android.rubin.app`, `com.sec.android.diagmonagent`, `com.wssyncmldm`.
+- İsteğe bağlı Google uygulamaları: `com.google.android.googlequicksearchbox`, `com.google.android.apps.docs`, `com.google.android.videos`, `com.google.android.apps.photos`, `com.google.android.apps.maps`, `com.google.android.gm`, `com.google.android.youtube`, `com.google.ar.core`, `com.google.vr.vrcore`.
+
+## 3. Zorunlu WebView Devriyle İsteğe Bağlı Güvenli De-Google
+
+Cihazı yalnızca Wi-Fi yardımcı cihazı olarak kullanıp Chrome, Play Store ve GSF bileşenlerini de kaldırmak isterseniz (`216 -> 206` aktif paket), **Chrome'u kaldırmadan önce aktif WebView sağlayıcısını mutlaka devredin**. Bu adımı atlamak web içeriği açan tüm uygulamaları çökertir.
+
+```sh
+adb shell cmd webviewupdate enable-redundant-packages
+adb shell pm enable com.google.android.webview
+adb shell cmd webviewupdate set-webview-implementation com.google.android.webview
+
+for p in \
+  com.android.chrome com.android.vending \
+  com.google.android.gms.policy_sidecar_aps com.google.android.gsf \
+  com.google.android.backuptransport com.google.android.partnersetup \
+  com.google.android.apps.restore com.google.android.syncadapters.calendar \
+  com.google.android.syncadapters.contacts com.google.android.onetimeinitializer; do
+  adb shell pm uninstall --user 0 "$p"
+done
+
+adb shell pm disable-user --user 0 com.google.android.gms
+adb shell appops set com.google.android.gms POST_NOTIFICATION ignore
+adb shell appops set com.google.android.gms RUN_IN_BACKGROUND ignore
+adb shell appops set com.google.android.gms RUN_ANY_IN_BACKGROUND ignore
+```
+
+Yalnızca Wi-Fi kullanılan bir cihazda Uçak Modu açıkken Wi-Fi ve Bluetooth'u koruyun, boş mobil sinyal simgelerini gizleyin:
+
+```sh
+adb shell settings put secure icon_blacklist "no_sim,mobile,phone_signal,phone_evdo_signal,data_connection"
+adb shell settings put global airplane_mode_radios "cell,nfc,wimax"
+```
+
+## 4. Akıcılık, Bellek ve UFS Depolama Ayarları
+
+Animasyon gecikmesini azaltan, kullanılmayan hareket sensörlerini kapatan, 4 GB RAM için önbellek sürecini sınırlayan, UFS TRIM çalıştıran ve yalnızca dört temel arayüz paketini profil derlemesine alan ayarları uygulayın:
+
+```sh
+adb shell '
+settings put secure sem_perfomance_mode 1
+settings put global window_animation_scale 0.25
+settings put global transition_animation_scale 0.25
+settings put global animator_duration_scale 0.25
+settings put system reduce_animations 1
+settings put secure long_press_timeout 250
+settings put secure multi_press_timeout 200
+settings put global edge_enable 0
+settings put system aod_mode 0
+settings put system master_motion 0
+settings put global wifi_scan_always_enabled 0
+settings put global ble_scan_always_enabled 0
+settings put system android.wallpaper.settings_systemui_transparency 0
+settings put system lockscreen_wallpaper_transparent 0
+settings put global activity_manager_constants "max_cached_processes=16,background_settle_time=30000"
+bmgr enable false
+sm fstrim
+for p in com.sec.android.app.launcher com.android.systemui com.android.settings com.google.android.webview; do
+  cmd package compile -m speed-profile "$p"
+done
+pm trim-caches 999999999999
+'
+```
+
+Son olarak stok hareketli Infinity duvar kağıdını düz siyah statik bir duvar kağıdıyla değiştirin; bu tek adım yaklaşık 63 MB RAM ve sürekli GPU yükünü geri kazandırır.
+
+## 5. Zorunlu Soğuk Açılış Doğrulaması
+
+Tam bir yeniden başlatmadan sağ çıkmayan hiçbir profili güvenli saymayın:
+
+```sh
+adb reboot
+adb wait-for-device
+adb shell '
+getprop sys.boot_completed
+getprop persist.sys.safemode
+getprop sys.rescue_boot_count
+pm list packages -e | wc -l
+free -m
+'
+```
+
+`sys.boot_completed` değerinin `1`, `safemode` ve `rescue_boot_count` alanlarının boş olduğunu ve `free -m` çıktısında 1.5 GB üzerinde boş RAM ile sıfıra yakın takas baskısı görüldüğünü doğrulayın.

@@ -1,0 +1,49 @@
+---
+schemaVersion: 1
+id: post-acer-wmi-upstream-en
+slug: acer-nitro-an515-45-acer-wmi-upstream-patch
+locale: en
+translationGroupId: post-acer-wmi-upstream
+title: "Submitting an Upstream Linux Kernel Patch for Acer Nitro AN515-45"
+summary: "How I decoded the ACPI WMI BMOF table on my Acer Nitro AN515-45, verified live hwmon and PWM fan telemetry, mapped the 4-zone RGB WMI protocol, and submitted Series 1 to platform-driver-x86."
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-acer-wmi-upstream.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - C
+  - Linux Kernel
+  - ACPI / WMI
+  - b4
+  - patatt
+  - Fedora
+repositoryUrl: "https://github.com/karsterr/nitro-kernel"
+---
+## Why Upstream Instead of Another Out-of-Tree Driver
+
+Most Linux users on Acer Nitro laptops rely on out-of-tree WMI drivers or user-space ACPI hacks to read fan speeds and temperatures. Those break after kernel upgrades and add friction on Secure Boot systems. The mainline `acer-wmi` driver under `drivers/platform/x86/` already supports Gaming v4 telemetry on several Nitro models, so the cleanest long-term fix was adding the missing DMI quirk directly upstream.
+
+## Decoding the BMOF Table and Verifying Hardware Telemetry
+
+On my Acer Nitro AN515-45 with board `Scala_CAS` and BIOS `V1.13`, I extracted the ACPI WMI Binary MOF descriptor and verified that the laptop exposes the same Gaming v4 interface used by existing Nitro quirks in `acer-wmi.c`.
+
+After adding the DMI entry and building locally against `pdx86/for-next`, the driver bound cleanly and registered `hwmon7` under the name `acer`. Live verification confirmed:
+
+- `temp1_input` through `temp3_input` reporting live thermal readings such as 39.0 C and 51.0 C.
+- `fan1_input` and `fan2_input` reporting live CPU and GPU fan speeds.
+- `pwm1` and `pwm2` along with `pwm1_enable` and `pwm2_enable` responding cleanly without ACPI errors in `dmesg`.
+
+## Mapping the 4-Zone Keyboard RGB Protocol for Series 2
+
+While probing the WMI interface, I also reverse-engineered and live-tested the 4-zone keyboard backlight protocol before touching any LED code:
+
+- Method 2 arms the controller using payload `0x00000F0000000008`.
+- Method 6 updates individual zones in roughly 0.2 ms without calling Method 20, which avoids flicker and sustains smooth 25 FPS updates.
+- Method 20 commits static mode changes with `payload[9] = 1`.
+
+Rather than mixing thermal quirks and a new multicolor LED driver into one risky patch, I split the work into two focused series. Series 1 lands the minimal, low-risk `hwmon` and `pwm` DMI quirk first. Series 2 will build proper `led_classdev_multicolor` support on top of it, followed by a lightweight Rust control panel in user space.
+
+## Upstream Quality Gate and Submission
+
+Before sending Series 1, I ran `scripts/checkpatch.pl --strict` against the patch and verified zero errors, zero warnings, and zero checks. Using `b4 prep`, `patatt` Ed25519 signing, and `b4 send --web`, the patch was published cleanly to `platform-driver-x86` on [lore.kernel.org](https://lore.kernel.org/r/20261221-an515-45-quirk-v1-1-cdf08f119d03@gmail.com).

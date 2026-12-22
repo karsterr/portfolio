@@ -1,0 +1,42 @@
+---
+schemaVersion: 1
+id: post-restic-rclone-321-en
+slug: zero-lock-in-321-encrypted-backups-restic-rclone
+locale: en
+translationGroupId: post-restic-rclone-321
+title: "Zero-Lock-In 3-2-1 Encrypted Backups on Linux with restic, rclone, and systemd"
+summary: "How I audited my cloud storage, removed 43 plaintext recovery files, separated core data from Git repositories, and automated encrypted HDD and Google Drive snapshots."
+status: published
+publishedAt: "2026-12-21"
+cover: "/media/post-restic-rclone-321.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - restic
+  - rclone
+  - systemd
+  - Linux
+  - Google Cloud OAuth
+---
+## Why Plain Cloud Sync Is Not a Backup
+
+Before redesigning my backup workflow, my Google Drive held a mix of duplicate PDFs, old college folders, and 43 plaintext 2FA and account recovery files sitting unencrypted on a third-party cloud. Plain file sync fails two basic reliability tests: accidental deletion or ransomware syncs straight to the cloud, and sensitive files sit readable by the provider.
+
+## Separating Core Data from Reproducible Code
+
+Backing up `node_modules`, build caches, and Git clones to cloud storage wastes bandwidth and money. I split my workstation data into two distinct backup scopes:
+
+- **Core (`10.88 GiB`):** `~/Documents`, my Obsidian knowledge vault, `~/Pictures`, local database dumps, `~/.ssh`, and `~/.gnupg`. This scope goes to both my external `NITRO_BACKUP` drive and my encrypted Google Drive repository.
+- **Projects (`734 MiB`):** `~/projects` with explicit exclude lists for virtual environments, `node_modules`, and compiled artifacts. Because active repositories already live on GitHub, this scope backs up only to the local encrypted HDD.
+
+Before enabling automation, I audited Google Drive read-only, migrated the 43 plaintext recovery files into a local `chmod 700` recovery vault backed up strictly inside encrypted `restic` snapshots, and cleaned redundant copies.
+
+## Dual-Target Automation Without Vendor Lock-In
+
+Both targets run standard `restic` AES-256 encrypted repositories managed by a single `nitro-backup` script and a rootless `systemd --user` timer firing daily at 22:30:
+
+- The local HDD target auto-mounts by filesystem label using `udisksctl` when attached and skips gracefully with a warning when disconnected.
+- The offsite target writes through `rclone:gdrive:Encrypted-Backups/nitro` using my own Google Cloud OAuth client ID so transfers never hit shared community rate limits.
+- Retention stays bounded automatically with `--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`.
+
+Live verification confirmed the local HDD snapshot (`10.88 GiB` core plus `734 MiB` projects) and the encrypted Drive snapshot `0f404e62`, alongside an active `rclone-gdrive.service` FUSE mount at `~/Drive` for normal desktop access. The full setup commands live in the [restic and rclone dual-target guide](/en/guides/restic-rclone-personal-oauth-encrypted-backup/).

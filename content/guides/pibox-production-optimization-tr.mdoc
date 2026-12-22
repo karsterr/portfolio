@@ -1,0 +1,191 @@
+---
+schemaVersion: 1
+id: guide-pibox-opt-tr
+slug: raspberry-pi-5-uretim-optimizasyon-rehberi
+locale: tr
+translationGroupId: guide-pibox-opt
+title: "Raspberry Pi 5 Üretim Optimizasyon Rehberi: SD Kart Ömrü, RAM Bütçesi ve Kurtarma"
+summary: "4 GB Raspberry Pi 5 ev sunucusu için canlı doğrulanmış sertleştirme rehberi: boşta RAM kullanımını 1.109 MiB'den 639 MiB'e indirme, 14.1 saniyelik açılış, zstd zram, tmpfs ve 15 saniyelik donanım watchdog kurulumu."
+status: published
+publishedAt: "2026-12-22"
+cover: "/media/guide-pibox-optimization.png"
+origin: personal
+publicationApproved: false
+technologies:
+  - Raspberry Pi 5
+  - GNU/Linux
+  - Docker
+  - systemd
+  - zram
+  - Tailscale
+---
+4 GB belleğe sahip bir Raspberry Pi 5'i SD kart üzerinde 7/24 sunucu olarak çalıştırmak iki öngörülebilir sorun doğurur: bellek baskısı konteynerları aniden sonlandırır, arka plandaki gereksiz yazma trafiği ise flash depolamayı donanım ömründen çok önce yıpratır. Bu rehber, `pi-box` üzerinde canlı uygulanan ve boşta bellek kullanımını `1.109 MiB` seviyesinden `639 MiB` seviyesine, açılış süresini ise `14.1` saniyeye indiren adımları sırayla özetler.
+
+## 1. Firmware ve Önyükleme Parametreleri
+
+Kullanıcı alanına geçmeden önce `config.txt` içinde kullanılmayan yerleşik çevre birimlerini kapatın, bellek cgroup desteğini ve donanım watchdog'unu açın. Geri dönmek gerekirse tek dosya kopyasıyla kurtarabilmek için `config.txt` ve `cmdline.txt` yedeklerini alın.
+
+`system-boot/config.txt` içine eklenen ayarlar:
+
+```ini
+dtoverlay=disable-wifi
+dtoverlay=disable-bt
+dtparam=audio=off
+dtparam=i2c_arm=off
+dtparam=spi=off
+camera_auto_detect=0
+display_auto_detect=0
+dtparam=watchdog=on
+dtparam=fan_temp0=55000,fan_temp0_hyst=5000,fan_temp0_speed=75
+```
+
+`fan_temp0=55000` ayarı, 60 derece sıcaklık alarm eşiğinin altında 5 derecelik güvenlik payı bırakır ve cihaz boştayken fanı gereksiz yere döndürmez. Fiziksel arıza teşhisi için HDMI KMS ve durum LED'lerini açık bırakın.
+
+`system-boot/cmdline.txt` sonuna şu parametreleri ekleyin:
+
+```text
+fsck.repair=yes cgroup_enable=memory cgroup_memory=1
+```
+
+SSH ile bağlandıktan sonra çekirdek satırını, watchdog aygıtını ve Docker bellek cgroup durumunu doğrulayın:
+
+```sh
+cat /proc/cmdline
+ls -la /dev/watchdog*
+docker info 2>/dev/null | grep -iE 'cgroup|memory'
+```
+
+## 2. Aktif Konteynerları Sınırlandırma ve Pasifleri Ayırma
+
+Kullanılmayan self-hosted uygulamalar arka planda yüzlerce megabayt bellek tutar. Nadiren açılan servisleri `docker-compose.yml` içinde `profiles: ["inactive"]` altına alın ve kalan tüm aktif servislere açık `mem_limit` değerleri verin.
+
+4 GB RAM'li bir sistemde beş temel servis toplam `1.4 GB` tavanın içinde rahatça çalışır:
+
+- `uptime-kuma`: `512m`
+- `searxng`: `384m`
+- `vaultwarden`: `256m`
+- `ntfy`: `128m`
+- `it-tools`: `128m`
+
+Yeni profili uygulayıp gerçek bellek kullanımını ölçün:
+
+```sh
+cd /srv/homelab
+docker compose up -d --remove-orphans
+docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}"
+```
+
+Pasif servislerden birine ileride ihtiyaç duyduğunuzda yalnızca o servisi açabilirsiniz:
+
+```sh
+docker compose --profile inactive up -d navidrome
+```
+
+## 3. SD Kart Koruma Paketi: `noatime`, RAM `/tmp` ve `zstd` zram
+
+Varsayılan `ext4` bağlama ayarları her dosya okumasında erişim zamanını diske yazar. Uzun `commit` aralıklarının elektrik kesintisinde oluşturduğu veri kaybı riskine girmeden yalnızca `noatime` eklemek okuma kaynaklı yazma trafiğini keser.
+
+```sh
+sudo cp /etc/fstab /etc/fstab.bak
+sudo sed -i 's|\(\s/\s*ext4\s*\)defaults|\1defaults,noatime|' /etc/fstab
+```
+
+Geçici dosyaların SD kartı aşındırmaması için `/tmp` dizinini `256M` boyutlu `tmpfs` alanına taşıyın:
+
+```sh
+grep -qE '\s/tmp\s' /etc/fstab || \
+  printf 'tmpfs\t/tmp\ttmpfs\tdefaults,noatime,nosuid,nodev,size=256M\t0\t0\n' \
+  | sudo tee -a /etc/fstab >/dev/null
+```
+
+SD karta tek bayt yazmadan yaklaşık 2 GB sıkıştırılmış bellek takası eklemek için `systemd-zram-generator` kurun:
+
+```sh
+sudo apt update && sudo apt install -y systemd-zram-generator
+printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' \
+  | sudo tee /etc/systemd/zram-generator.conf >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl start systemd-zram-setup@zram0.service
+zramctl
+```
+
+## 4. Donanım Watchdog'unu `systemd`'ye Bağlama
+
+`config.txt` içinde açılan donanım watchdog'unu `systemd` ile eşleştirin; çekirdek veya init süreci 15 saniye yanıt vermezse cihaz otomatik yeniden başlar:
+
+```sh
+sudo mkdir -p /etc/systemd/system.conf.d
+printf '[Manager]\nRuntimeWatchdogSec=15s\nRebootWatchdogSec=2min\n' \
+  | sudo tee /etc/systemd/system.conf.d/watchdog.conf >/dev/null
+sudo systemctl daemon-reexec
+systemctl show --property=RuntimeWatchdogUSec
+```
+
+## 5. DNS, Dosya İzinleri ve Gereksiz Servislerin Temizlenmesi
+
+SearXNG gibi gizli anahtar barındıran yapılandırmaların okuma iznini yalnızca konteyner sahibine indirgeyin:
+
+```sh
+sudo chmod 600 /srv/homelab/data/searxng/settings.yml
+```
+
+Tailscale MagicDNS kurallarını bozmadan Cloudflare ve Quad9 üzerinden şifreli DNS-over-TLS tanımlayın:
+
+```sh
+sudo mkdir -p /etc/systemd/resolved.conf.d
+printf '[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 9.9.9.9#dns.quad9.net\nFallbackDNS=1.0.0.1#cloudflare-dns.com 149.112.112.112#dns.quad9.net\nDNSOverTLS=opportunistic\n' \
+  | sudo tee /etc/systemd/resolved.conf.d/dot.conf >/dev/null
+sudo systemctl restart systemd-resolved
+resolvectl status | head -n 20
+```
+
+İlk kurulum tamamlandıktan sonra `cloud-init` aracını susturun, her 10 dakikada bir diske yazan `sysstat` zamanlayıcılarını, bare-metal Pi üzerinde gereksiz ajanları, `journald` yanında çift günlük tutan `rsyslog` servisini ve kullanılmayan `snapd` paketini kaldırın:
+
+```sh
+sudo touch /etc/cloud/cloud-init.disabled
+sudo systemctl disable --now \
+  sysstat sysstat-collect.timer sysstat-summary.timer \
+  open-vm-tools ModemManager open-iscsi iscsid \
+  wpa_supplicant apport pollinate lxd-installer.socket 2>/dev/null || true
+sudo systemctl disable --now rsyslog syslog.socket
+sudo apt purge -y snapd && sudo apt autoremove -y
+```
+
+## 6. SQLite Servisleri İçin Tutarlı Online Yedekleme
+
+Vaultwarden veritabanı WAL modunda çalışır. `db.sqlite3` dosyasını doğrudan `cp` ile kopyalamak tutarsız yedek riski taşır. SQLite'ın çevrimiçi `.backup` komutuyla anlık görüntü alıp ana makineye çekin ve SD karttaki şifresiz kopyayı hemen silin:
+
+```sh
+mkdir -p ~/backups
+sudo sqlite3 /srv/homelab/data/vaultwarden/db.sqlite3 \
+  ".backup /home/kara/backups/vw-$(date +%F).sqlite3"
+sudo chown "$USER:$USER" ~/backups/vw-*.sqlite3
+```
+
+İş istasyonundan çekme ve temizleme:
+
+```sh
+mkdir -p ~/backups/pibox
+scp pibox:~/backups/vw-*.sqlite3 ~/backups/pibox/
+ssh pibox 'rm -f ~/backups/vw-*.sqlite3'
+```
+
+## 7. Yeniden Başlatma Doğrulaması ve Geri Alma
+
+Sistemi yeniden başlattıktan sonra tüm hedefleri tek seferde doğrulayın:
+
+```sh
+mount | grep -E ' / | /tmp '
+zramctl
+systemctl --failed
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+`/` üzerinde `noatime`, `/tmp` üzerinde `tmpfs`, `zstd` kullanan etkin bir `zram0`, sıfır hatalı servis ve yalnızca aktif konteynerlar görünmelidir.
+
+Her değişiklik için doğrudan geri alma yolu hazırdır:
+
+- `/etc/fstab` dosyasını `/etc/fstab.bak` yedeğinden geri yükleyin.
+- `/etc/systemd/resolved.conf.d/dot.conf` dosyasını silip `systemd-resolved` servisini yeniden başlatın.
+- Açılış parametrelerinde sorun çıkarsa `system-boot/config.txt.pre-opt` ve `cmdline.txt.pre-opt` kopyalarını geri alın.
+- Eski konteyner düzenine dönmek için `docker-compose.yml.pre-opt` dosyasını geri kopyalayıp `docker compose up -d` çalıştırın.
