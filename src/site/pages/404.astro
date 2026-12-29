@@ -2,5 +2,14 @@
 import Base from '../layouts/Base.astro';
 ---
 <Base locale="tr" title="404" noindex>
-  <section class="py-24"><p class="eyebrow">404</p><h1 class="section-title mt-6">Sayfa bulunamadı / Page not found</h1><p class="mt-8"><a href="/tr/" class="text-accent underline">Türkçe ana sayfa</a> · <a href="/en/" class="text-accent underline">English home</a></p></section>
+  <section class="l-container l-sides">
+    <div class="l-inner l-pad py-24">
+      <p class="eyebrow">404</p>
+      <h1 class="display mt-5">Sayfa bulunamadı / Page not found</h1>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/tr/" class="button-primary button-sm">Türkçe ana sayfa →</a>
+        <a href="/en/" class="button-secondary button-sm">English home →</a>
+      </div>
+    </div>
+  </section>
 </Base>

@@ -11,21 +11,59 @@ interface Props { entry: CollectionEntry<Kind>; kind: Kind; }
 const { entry, kind } = Astro.props;
 const data = entry.data;
 const t = text[data.locale];
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+const toc = headings.filter((h) => h.depth === 2);
 const translation = (await getCollection(kind)).find((item) => item.data.translationGroupId === data.translationGroupId && item.data.locale !== data.locale);
 ---
 <Base locale={data.locale} title={data.title} description={data.summary} alternate={translation ? entryPath(translation.data, kind) : undefined}>
-  <article class="mx-auto max-w-4xl py-14 md:py-20">
-    <a href={`/${data.locale}/${sections[data.locale][kind]}/`} class="font-mono text-xs text-accent">← {t.back}</a>
-    <header class="mt-10 border-b border-line pb-10" data-reveal>
-      <p class="eyebrow">{t[kind]}{data.origin === 'babintech' ? ' / BABINTECH' : ''}</p>
-      <h1 class="mt-5 text-4xl font-semibold leading-tight tracking-tight md:text-6xl">{data.title}</h1>
-      <p class="mt-6 text-xl leading-9 text-muted">{data.summary}</p>
-      <div class="mt-6 flex flex-wrap gap-5 font-mono text-xs text-muted">{data.publishedAt && <time datetime={data.publishedAt}>{data.publishedAt}</time>}{data.role && <span>{data.role}</span>}{data.organization && <span>{data.organization}</span>}{data.period && <span>{data.period}</span>}</div>
-      <div class="mt-6 flex flex-wrap gap-2">{data.technologies.map((technology) => <span class="tag">{technology}</span>)}</div>
-      <div class="mt-6 flex gap-6 text-sm text-accent">{data.repositoryUrl && <a href={data.repositoryUrl}>{t.code} ↗</a>}{data.demoUrl && <a href={data.demoUrl}>{t.demo} ↗</a>}</div>
-    </header>
-    {data.cover && <img src={data.cover} alt="" class="mt-10 w-full" />}
-    <div class="prose mt-10"><Content /></div>
+  <article class="l-container l-sides">
+    <div class="l-inner l-pad">
+      <header class="detail-head" data-reveal>
+        <div class="flex flex-wrap items-center justify-between gap-4 font-mono text-xs uppercase tracking-wider">
+          <a href={`/${data.locale}/${sections[data.locale][kind]}/`} class="text-accent">← {t.back}</a>
+          <span class="text-muted">
+            {t[kind]}{data.origin === 'babintech' ? ' · BABINTECH' : ''}{data.publishedAt ? ` · ${data.publishedAt}` : ''}
+          </span>
+        </div>
+        <h1 class="detail-title">{data.title}</h1>
+        <p class="lede lede-dim mt-5 max-w-3xl">{data.summary}</p>
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap gap-2">{data.technologies.map((technology) => <span class="tag">{technology}</span>)}</div>
+          <div class="flex flex-wrap gap-3">
+            {data.repositoryUrl && <a href={data.repositoryUrl} target="_blank" rel="noopener" class="button-primary button-sm">{t.code} <span aria-hidden="true">↗</span></a>}
+            {data.demoUrl && <a href={data.demoUrl} target="_blank" rel="noopener" class="button-secondary button-sm">{t.demo} <span aria-hidden="true">↗</span></a>}
+          </div>
+        </div>
+      </header>
+
+      <div class="detail-layout">
+        <aside class="detail-rail" aria-label={t.metaSummary}>
+          <div class="rail-card">
+            <h2 class="eyebrow mb-3">{t.metaSummary}</h2>
+            {data.publishedAt && <div class="rail-row"><span class="rail-row-k">{t.metaDate}</span><time class="rail-row-v" datetime={data.publishedAt}>{data.publishedAt}</time></div>}
+            <div class="rail-row"><span class="rail-row-k">{t.metaOrigin}</span><span class="rail-row-v">{data.origin === 'babintech' ? 'Babintech' : 'Personal'}</span></div>
+            {data.role && <div class="rail-row"><span class="rail-row-k">{t.metaRole}</span><span class="rail-row-v">{data.role}</span></div>}
+            {data.organization && <div class="rail-row"><span class="rail-row-k">{t.metaOrg}</span><span class="rail-row-v">{data.organization}</span></div>}
+            {data.period && <div class="rail-row"><span class="rail-row-k">{t.metaPeriod}</span><span class="rail-row-v">{data.period}</span></div>}
+          </div>
+
+          {toc.length > 0 && (
+            <nav aria-label={t.tocLabel}>
+              <h2 class="eyebrow mb-3">{t.tocLabel}</h2>
+              <ul class="toc-list" role="list">
+                {toc.map((item, idx) => (
+                  <li><a href={`#${item.slug}`}>{String(idx + 1).padStart(2, '0')} · {item.text}</a></li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </aside>
+
+        <div class="detail-main">
+          {data.cover && <img src={data.cover} alt="" class="mb-8 w-full border border-line" />}
+          <div class="prose"><Content /></div>
+        </div>
+      </div>
+    </div>
   </article>
 </Base>

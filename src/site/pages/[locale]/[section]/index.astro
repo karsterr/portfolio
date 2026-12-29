@@ -15,8 +15,24 @@ const entries = (await getCollection(kind)).filter((entry) => entry.data.locale 
 const other = locale === 'tr' ? 'en' : 'tr';
 ---
 <Base locale={locale} title={t[kind]} description={t.sectionInfo[kind]} alternate={`/${other}/${sections[other][kind]}/`}>
-  <header class="py-16 md:py-24" data-reveal><p class="eyebrow">{t.label}</p><h1 class="display mt-5">{t[kind]}</h1><p class="mt-7 max-w-xl text-lg leading-8 text-muted">{t.sectionInfo[kind]}</p></header>
-  {kind === 'experience' ? <ExperienceTimeline entries={entries} /> : <div class="grid gap-5 md:grid-cols-2">{entries.map((entry, index) => <Card data={entry.data} kind={kind} index={index} />)}</div>}
-  {!entries.length && <p class="border-t border-line py-10 text-muted">{t.empty}</p>}
-  {kind === 'experience' && <section class="home-section" aria-labelledby="background-title"><h2 id="background-title" class="section-title">{t.background}</h2><ProfileDetails locale={locale} /></section>}
+  <section class="l-container l-sides l-bb">
+    <header class="l-inner l-pad home-section" data-reveal>
+      <p class="eyebrow">{t.label} · {entries.length}</p>
+      <h1 class="display mt-4">{t[kind]}</h1>
+      <p class="lede lede-dim mt-5 max-w-xl">{t.sectionInfo[kind]}</p>
+    </header>
+  </section>
+
+  <section class="l-container l-sides">
+    <div class="l-inner l-pad home-section">
+      {kind === 'experience' ? <ExperienceTimeline entries={entries} /> : <div class="card-grid">{entries.map((entry, index) => <Card data={entry.data} kind={kind} index={index} />)}</div>}
+      {!entries.length && <p class="border-t border-line py-10 text-muted">{t.empty}</p>}
+      {kind === 'experience' && (
+        <section class="mt-16 border-t border-line pt-12" aria-labelledby="background-title">
+          <h2 id="background-title" class="section-title">{t.background}</h2>
+          <ProfileDetails locale={locale} />
+        </section>
+      )}
+    </div>
+  </section>
 </Base>

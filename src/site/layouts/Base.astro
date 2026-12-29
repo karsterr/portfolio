@@ -13,6 +13,7 @@ const other = locale === 'tr' ? 'en' : 'tr';
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
 const alternateUrl = canonical && alternate ? new URL(alternate, Astro.site) : undefined;
 const defaultUrl = canonical ? (locale === 'en' ? canonical : alternateUrl) : undefined;
+const profile = settings.profile;
 ---
 <!doctype html>
 <html lang={locale} data-theme="dark">
@@ -47,10 +48,10 @@ const defaultUrl = canonical ? (locale === 'en' ? canonical : alternateUrl) : un
     </div>
     <div class="reading-progress" aria-hidden="true"><span></span></div>
     <a href="#main" data-astro-reload class="skip-link">{t.skip}</a>
-    <header class="site-header">
-      <div class="shell header-inner">
+    <header class="site-header l-container">
+      <div class="l-inner l-pad header-inner">
         <a href={`/${locale}/`} class="site-brand" aria-label={`${settings.name} — ${t.home}`}>
-          <BrandWordmark class="brand-symbol" aria-hidden="true" />{settings.name}
+          <BrandWordmark class="brand-symbol" aria-hidden="true" /><span class="brand-domain">efecankara.dev</span>
         </a>
         <nav aria-label={locale === 'tr' ? 'Ana gezinme' : 'Main navigation'} class="site-nav">
           {(['projects', 'posts', 'guides', 'experience'] as const).map((kind) => <a href={`/${locale}/${sections[locale][kind]}/`} aria-current={Astro.url.pathname.includes(`/${sections[locale][kind]}/`) ? 'page' : undefined}>{t[kind]}</a>)}
@@ -66,14 +67,55 @@ const defaultUrl = canonical ? (locale === 'en' ? canonical : alternateUrl) : un
             <svg class="motion-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m8 5 11 7-11 7Z" /></svg>
           </button>
           <a href={alternate || `/${other}/`} lang={other} hreflang={other} data-locale-switch={other} class="icon-button language-switch" aria-label={t.otherLanguage}>{other.toUpperCase()}</a>
+          <a href={t.cvPath} target="_blank" rel="noopener" class="button-secondary button-sm header-cv">CV <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </header>
-    <main id="main" class="shell min-h-[65vh]" tabindex="-1"><slot /></main>
-    <footer class="shell site-footer mt-24 flex flex-wrap items-center justify-between gap-5 border-t border-line py-8 text-sm text-muted">
-      <div class="footer-brand"><BrandWordmark class="footer-wordmark" aria-hidden="true" /><p>© {new Date().getUTCFullYear()} {settings.name}</p></div>
-      <p class="font-mono text-xs">{t.footer}</p>
-      <div class="flex flex-wrap gap-5">{settings.links.map((link) => <a href={link.url} rel="me">{link.label}</a>)}{settings.profile?.upworkUrl && <a href={settings.profile.upworkUrl} rel="me">Upwork</a>}</div>
+    <main id="main" class="min-h-[65vh]" tabindex="-1"><slot /></main>
+    <footer class="site-footer l-container l-sides l-bt">
+      <div class="l-inner l-pad footer-grid">
+        <div class="footer-bio">
+          <div class="footer-brand"><BrandWordmark class="footer-wordmark" aria-hidden="true" /><span class="font-mono text-xs text-muted">{settings.name}</span></div>
+          <p>{settings.title[locale]}.{profile ? ` ${profile.location[locale]}.` : ''}</p>
+        </div>
+        <div class="footer-col">
+          <h2>{t.footerPages}</h2>
+          <ul>
+            <li><a href={`/${locale}/${sections[locale].projects}/`}>{t.projects}</a></li>
+            <li><a href={`/${locale}/${sections[locale].posts}/`}>{t.posts}</a></li>
+            <li><a href={`/${locale}/${sections[locale].guides}/`}>{t.guides}</a></li>
+            <li><a href={`/${locale}/${sections[locale].experience}/`}>{t.experience}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>{t.footerFocus}</h2>
+          <ul>
+            <li><a href={`/${locale}/#about`}>{t.about}</a></li>
+            <li><a href={`/${locale}/#work`}>{t.selected}</a></li>
+            <li><a href={`/${locale}/#contact`}>{t.contact}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>{t.footerDocs}</h2>
+          <ul>
+            <li><a href={t.cvPath} target="_blank" rel="noopener">{t.downloadCv}</a></li>
+            <li><a href={t.cvOtherPath} target="_blank" rel="noopener">{t.downloadCvOther}</a></li>
+            <li><a href={`/${locale}/rss.xml`}>{t.rssLabel}</a></li>
+            <li><a href="/sitemap.xml">{t.sitemapLabel}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>{t.footerLinks}</h2>
+          <ul>
+            {settings.links.map((link) => <li><a href={link.url} rel="me">{link.label}</a></li>)}
+            {profile?.upworkUrl && <li><a href={profile.upworkUrl} rel="me">Upwork</a></li>}
+          </ul>
+        </div>
+      </div>
+      <div class="l-inner l-pad footer-copy">
+        <span>© {new Date().getUTCFullYear()} {settings.name}</span>
+        <span>{t.footer}</span>
+      </div>
     </footer>
     <button type="button" class="icon-button scroll-top" data-scroll-top aria-label={t.backToTop} title={t.backToTop} hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 12 6-6 6 6M12 6v14" /></svg></button>
     <script>import '../scripts/site';</script>

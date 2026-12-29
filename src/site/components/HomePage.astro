@@ -1,58 +1,282 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Card from './Card.astro';
 import About from './About.astro';
 import Contact from './Contact.astro';
 import { settings, text } from '../lib/site';
-import { sections, type Locale } from '../../shared/content';
+import { entryPath, sections, type Locale } from '../../shared/content';
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const t = text[locale];
 const projects = (await getCollection('projects')).filter((entry) => entry.data.locale === locale);
 const featured = settings.featuredProjectIds.flatMap((id) => projects.filter((entry) => entry.data.id === id));
-const selected = featured.length ? featured : projects.slice(0, 3);
-const posts = (await getCollection('posts')).filter((entry) => entry.data.locale === locale).sort((a,b) => (b.data.publishedAt || '').localeCompare(a.data.publishedAt || '')).slice(0, 2);
+const selected = (featured.length ? featured : projects).slice(0, 5);
+const posts = (await getCollection('posts'))
+  .filter((entry) => entry.data.locale === locale)
+  .sort((a, b) => (b.data.publishedAt || '').localeCompare(a.data.publishedAt || ''))
+  .slice(0, 4);
+const guides = (await getCollection('guides'))
+  .filter((entry) => entry.data.locale === locale)
+  .sort((a, b) => (b.data.publishedAt || '').localeCompare(a.data.publishedAt || ''))
+  .slice(0, 4);
+
+const ecosystemTop = ['QNX 8.0 RTOS', 'LINUX KERNEL', 'PYTORCH / ML', 'BABINTECH'];
+const ecosystemBottom = ['FEDORA 45', 'DREAMSHIFT OSS', 'LINUTIL OSS', 'LKD', 'DUCKDB / SQL', 'PI-BOX HOMELAB'];
 ---
 <Base locale={locale} title={t.home} alternate={`/${locale === 'tr' ? 'en' : 'tr'}/`}>
-  <section class="hero grid gap-12 border-b border-line py-16 md:grid-cols-[1fr_240px] md:py-24">
-    <div data-reveal>
-      <p class="eyebrow">{t.label}</p>
-      <h1 class="display mt-6 max-w-3xl">{t.hero}</h1>
-      <p class="mt-8 max-w-2xl text-lg leading-8 text-muted">{settings.intro[locale]}</p>
-      {settings.profile?.freelanceAvailable && <p class="availability mt-6"><span aria-hidden="true"></span><a href="#contact" data-astro-reload>{t.available}</a></p>}
-      <div class="hero-actions mt-9">
-        <a href={`/${locale}/${sections[locale].projects}/`} class="button-primary">{t.selected}<span aria-hidden="true">↗</span></a>
-        <a href={t.cvPath} class="button-secondary" target="_blank" rel="noopener">{t.downloadCv}<span aria-hidden="true">↗</span></a>
+  <!-- BAND 1: GRIFFIN HERO + TOPOGRAPHIC ASCII BAND + ECOSYSTEM STRIP -->
+  <section class="hero-band l-bb">
+    <div class="hero-screen">
+      <div class="l-container l-sides flex-1 flex">
+        <div class="l-inner l-pad hero-content" data-reveal>
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-line" aria-hidden="true"></span>
+            <p class="eyebrow">{t.label}</p>
+          </div>
+          <h1 class="display hero-title">{t.hero}</h1>
+          <p class="lede hero-desc">
+            {settings.intro[locale]}{' '}
+            <span class="lede-dim">{t.heroSub}</span>
+          </p>
+          <div class="hero-actions">
+            <a href={`/${locale}/${sections[locale].projects}/`} class="button-primary">{t.selected}<span aria-hidden="true">→</span></a>
+            <a href={t.cvPath} class="button-secondary" target="_blank" rel="noopener">{t.downloadCv}<span aria-hidden="true">↗</span></a>
+          </div>
+          {settings.profile?.freelanceAvailable && (
+            <a href="#contact" data-astro-reload class="hero-announce">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              {t.available}<span aria-hidden="true">→</span>
+            </a>
+          )}
+        </div>
       </div>
-      <div class="mt-9"><a href="#work" data-astro-reload class="scroll-cue"><svg viewBox="0 0 16 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2v18m-5-5 5 5 5-5" /></svg>{t.scrollDown}</a></div>
+
+      <div class="l-container l-sides l-bt l-bb" aria-hidden="true">
+        <div class="l-inner ascii-band">
+          <canvas data-ascii-pattern></canvas>
+        </div>
+      </div>
     </div>
-    <aside aria-label={t.focusAreas} class="hero-aside self-end font-mono text-xs leading-7 text-muted" data-reveal>
-      <svg class="hero-orbit" viewBox="0 0 240 240" fill="none" aria-hidden="true">
-        <circle cx="120" cy="120" r="107" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="2 8" />
-        <g class="orbit-lines" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.45">
-          <ellipse cx="120" cy="120" rx="80" ry="37" transform="rotate(-32 120 120)" />
-          <ellipse cx="120" cy="120" rx="80" ry="37" transform="rotate(32 120 120)" />
-          <ellipse cx="120" cy="120" rx="80" ry="37" transform="rotate(90 120 120)" />
-        </g>
-        <circle cx="120" cy="120" r="7" fill="currentColor" />
-        <circle cx="120" cy="120" r="16" stroke="currentColor" stroke-opacity="0.3" />
-        <g class="orbit-point"><circle cx="120" cy="13" r="3" fill="currentColor" /></g>
-        <path d="M8 120h14m196 0h14M120 8v14m0 196v14" stroke="currentColor" stroke-opacity="0.5" />
-      </svg>
-      <div class="hero-focus"><p class="text-accent">01 — MACHINE LEARNING</p><p>02 — SYSTEMS DESIGN</p><p>03 — ENGINEERING</p></div>
-    </aside>
+
+    <div class="l-container l-sides">
+      <div class="l-inner ecosystem-grid" aria-label={t.focusAreas}>
+        <div class="ecosystem-head"><span>{t.ecosystemLabel}</span><strong>· {t.ecosystemCount}</strong></div>
+        {ecosystemTop.map((item, i) => (
+          <div class:list={['ecosystem-cell ecosystem-cell--top', i === 0 && 'ecosystem-cell--first']}>
+            <span class="ecosystem-dot" aria-hidden="true"></span>{item}
+          </div>
+        ))}
+        {ecosystemBottom.map((item, i) => (
+          <div class:list={['ecosystem-cell', i === 0 && 'ecosystem-cell--first']}>{item}</div>
+        ))}
+      </div>
+    </div>
   </section>
+
+  <!-- BAND 2: ABOUT (#about before #work) -->
   <About locale={locale} />
-  <section id="work" class="home-section" aria-labelledby="selected-title">
-    <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal><div><p class="eyebrow">02 / {t.projects}</p><h2 id="selected-title" class="section-title mt-3">{t.selected}</h2></div><a href={`/${locale}/${sections[locale].projects}/`} class="text-sm text-accent">{t.all} ↗</a></div>
-    <div class="grid gap-5 md:grid-cols-2">{selected.map((entry, index) => <Card data={entry.data} kind="projects" index={index} />)}</div>
-    {!selected.length && <p class="text-muted">{t.empty}</p>}
+
+  <!-- BAND 3: SELECTED WORK (Griffin Solutions Accordion + Summary/Arch Wipe) -->
+  <section id="work" class="l-container l-sides l-bb" aria-labelledby="selected-title" data-showcase>
+    <div class="l-inner showcase-grid">
+      <div class="l-pad showcase-left" data-reveal>
+        <div>
+          <p class="eyebrow">02 / {t.selected}</p>
+          <h2 id="selected-title" class="section-title mt-3">{t.workHeading}</h2>
+
+          {selected.length ? (
+            <ul class="showcase-list" role="list">
+              {selected.map((entry, index) => (
+                <li class="showcase-item" data-showcase-item={index} data-active={index === 0 ? 'true' : 'false'}>
+                  <button
+                    type="button"
+                    class="showcase-trigger"
+                    data-showcase-trigger={index}
+                    aria-expanded={index === 0 ? 'true' : 'false'}
+                  >
+                    <span>{entry.data.title}</span>
+                    <span class="showcase-idx">{String(index + 1).padStart(2, '0')} / {entry.data.origin === 'babintech' ? 'BABINTECH' : 'SYS'}</span>
+                  </button>
+                  <div class="showcase-body">
+                    <div class="showcase-body-inner">
+                      <p class="showcase-summary">{entry.data.summary}</p>
+                      <div class="showcase-tags">
+                        {entry.data.technologies.slice(0, 5).map((tech) => <span class="tag">{tech}</span>)}
+                      </div>
+                      <div class="showcase-actions">
+                        <a href={entryPath(entry.data, 'projects')} class="button-teal button-sm">{t.read} <span aria-hidden="true">→</span></a>
+                        {entry.data.repositoryUrl && (
+                          <a href={entry.data.repositoryUrl} target="_blank" rel="noopener" class="button-secondary button-sm">{t.code} <span aria-hidden="true">↗</span></a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="mt-6 text-muted">{t.empty}</p>
+          )}
+        </div>
+
+        <a href={`/${locale}/${sections[locale].projects}/`} class="eyebrow text-accent">
+          {t.all} ({projects.length}) →
+        </a>
+      </div>
+
+      <div class="showcase-right" data-reveal>
+        <div class="showcase-beam" aria-hidden="true"></div>
+        <div class="showcase-step-dot" aria-hidden="true"></div>
+
+        <div class="mode-toggle" role="radiogroup" aria-label={t.modeHint}>
+          <button type="button" class="mode-opt" role="radio" aria-checked="true" data-mode-btn="summary">{t.modeSummary}</button>
+          <button type="button" class="mode-opt" role="radio" aria-checked="false" data-mode-btn="arch">{t.modeArch}</button>
+        </div>
+
+        <div class="inst-stage" data-inst-stage data-mode="summary">
+          {selected.map((entry, index) => (
+            <div class="inst-panel" data-inst-panel={index} data-active={index === 0 ? 'true' : 'false'}>
+              <!-- LAYER A: SUMMARY VIEW -->
+              <div class="inst-layer inst-layer--summary">
+                <div class="inst-head">
+                  <div>
+                    <div class="inst-title">{entry.data.slug.toUpperCase()}</div>
+                    <div class="inst-sub">{entry.data.publishedAt || 'ACTIVE'} · {entry.data.origin.toUpperCase()}</div>
+                  </div>
+                  <span class="inst-badge">{entry.data.status.toUpperCase()}</span>
+                </div>
+                <div class="inst-body">
+                  <div class="inst-headline">{entry.data.title}</div>
+                  <p class="text-sm leading-6 text-muted">{entry.data.summary}</p>
+                  <div class="inst-kv">
+                    <div>
+                      <div class="inst-k">{t.metaOrigin}</div>
+                      <div class="inst-v">{entry.data.origin === 'babintech' ? 'Babintech' : 'Personal'}</div>
+                    </div>
+                    <div>
+                      <div class="inst-k">{t.metaDate}</div>
+                      <div class="inst-v">{entry.data.publishedAt || '2026'}</div>
+                    </div>
+                    <div>
+                      <div class="inst-k">{t.metaTech}</div>
+                      <div class="inst-v">{entry.data.technologies.length} stack</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    {entry.data.technologies.slice(0, 6).map((tech) => <span class="tag">{tech}</span>)}
+                  </div>
+                </div>
+              </div>
+
+              <!-- LAYER B: ARCH / CLI VIEW -->
+              <div class="inst-layer inst-layer--arch" aria-hidden="true">
+                <div class="inst-head">
+                  <div>
+                    <div class="inst-title">SPEC · {entry.data.slug}.manifest</div>
+                    <div class="inst-sub">PRODUCTION RECORD · EFECANKARA.DEV</div>
+                  </div>
+                  <span class="inst-badge">VERIFIED</span>
+                </div>
+                <div class="inst-body">
+                  <pre class="inst-code"><code><span class="dt">$</span> inspect --project {entry.data.slug}
+<span class="kw">[ORIGIN]</span>   {entry.data.origin}
+<span class="kw">[DATE]</span>     {entry.data.publishedAt || '2026'}
+<span class="kw">[STACK]</span>    {entry.data.technologies.slice(0, 4).join(' · ')}
+<span class="kw">[PATH]</span>     {entryPath(entry.data, 'projects')}
+<span class="ok">[STATUS]</span>   published · reproducible build</code></pre>
+                  <div class="inst-kv">
+                    <div>
+                      <div class="inst-k">SLUG</div>
+                      <div class="inst-v">{entry.data.slug}</div>
+                    </div>
+                    <div>
+                      <div class="inst-k">LOCALE</div>
+                      <div class="inst-v">{locale.toUpperCase()}</div>
+                    </div>
+                    <div>
+                      <div class="inst-k">REPO</div>
+                      <div class="inst-v">{entry.data.repositoryUrl ? 'PUBLIC' : 'PRIVATE'}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p class="wipe-hint">
+          <span class="wipe-hint-bar" aria-hidden="true"></span>
+          {t.modeHint}
+        </p>
+      </div>
+    </div>
   </section>
-  <section class="home-section" aria-labelledby="notebook-title">
-    <div data-reveal><p class="eyebrow">03 / {t.posts}</p><h2 id="notebook-title" class="section-title mt-3 mb-8">{t.notebook}</h2></div>
-    <div class="grid gap-5 md:grid-cols-2">{posts.map((entry, index) => <Card data={entry.data} kind="posts" index={index} />)}</div>
-    {!posts.length && <p class="text-muted">{t.empty}</p>}
+
+  <!-- BAND 4: WRITING & GUIDES 2-COLUMN DASHED CATALOG (Griffin Products Style) -->
+  <section class="l-container l-sides l-bb" aria-labelledby="notebook-title">
+    <div class="l-inner l-pad home-section">
+      <div class="flex flex-wrap items-end justify-between gap-4" data-reveal>
+        <div>
+          <p class="eyebrow">03 / {t.catalogEyebrow}</p>
+          <h2 id="notebook-title" class="section-title mt-3">{t.catalogHeading}</h2>
+        </div>
+        <a href={`/${locale}/rss.xml`} class="button-secondary button-sm">{t.rssLabel} <span aria-hidden="true">→</span></a>
+      </div>
+
+      <div class="catalog-cols" data-reveal>
+        <div>
+          <div class="catalog-head">
+            <h3>{t.posts}</h3>
+            <a href={`/${locale}/${sections[locale].posts}/`}>{t.all} →</a>
+          </div>
+          {posts.length ? (
+            <ul class="catalog-list" role="list">
+              {posts.map((entry, idx) => (
+                <li class="catalog-item">
+                  <a href={entryPath(entry.data, 'posts')} class="catalog-link">
+                    <span class="catalog-icon" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
+                    <span>
+                      <span class="catalog-title block">{entry.data.title}</span>
+                      <span class="catalog-desc block">{entry.data.summary}</span>
+                    </span>
+                    <span class="catalog-arrow" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="text-muted">{t.empty}</p>
+          )}
+        </div>
+
+        <div>
+          <div class="catalog-head">
+            <h3>{t.guides}</h3>
+            <a href={`/${locale}/${sections[locale].guides}/`}>{t.all} →</a>
+          </div>
+          {guides.length ? (
+            <ul class="catalog-list" role="list">
+              {guides.map((entry, idx) => (
+                <li class="catalog-item">
+                  <a href={entryPath(entry.data, 'guides')} class="catalog-link">
+                    <span class="catalog-icon" aria-hidden="true">G{idx + 1}</span>
+                    <span>
+                      <span class="catalog-title block">{entry.data.title}</span>
+                      <span class="catalog-desc block">{entry.data.summary}</span>
+                    </span>
+                    <span class="catalog-arrow" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="text-muted">{t.empty}</p>
+          )}
+        </div>
+      </div>
+    </div>
   </section>
+
+  <!-- BAND 5: CONTACT CTA -->
   <Contact locale={locale} />
 </Base>

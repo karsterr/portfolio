@@ -11,6 +11,6 @@ const { data, kind, index = 0 } = Astro.props;
   </div>
   <h3><a href={entryPath(data, kind)}>{data.title}</a></h3>
   <p>{data.summary}</p>
-  <div class="mt-6 flex flex-wrap gap-2">{data.technologies.map((technology) => <span class="tag">{technology}</span>)}</div>
-  <a href={entryPath(data, kind)} class="mt-auto pt-8 text-sm font-semibold text-accent" aria-label={`${text[data.locale].read}: ${data.title}`}>{text[data.locale].read} <span aria-hidden="true">↗</span></a>
+  <div class="mt-6 flex flex-wrap gap-2">{data.technologies.slice(0, 6).map((technology) => <span class="tag">{technology}</span>)}</div>
+  <a href={entryPath(data, kind)} class="mt-auto pt-7 font-mono text-xs uppercase tracking-wider text-accent" aria-label={`${text[data.locale].read}: ${data.title}`}>{text[data.locale].read} <span aria-hidden="true">→</span></a>
 </article>
