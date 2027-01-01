@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">
-  <!-- Background Carbon Paper -->
+  <!-- Background -->
   <rect width="1200" height="400" fill="#111111" />
 
-  <!-- Top 3px dual-tone KARSTERR signature hairline -->
+  <!-- Top 3px dual-tone signature hairline -->
   <rect x="0" y="0" width="792" height="3" fill="#769da0" />
   <rect x="792" y="0" width="408" height="3" fill="#285c70" />
 
@@ -55,8 +55,8 @@
     <text x="1126" y="220" text-anchor="end" fill="#e2d9da">C++20 · PYTHON · QNX</text>
     <line x1="882" y1="234" x2="1126" y2="234" stroke="#262626" stroke-width="1" stroke-dasharray="3 3" />
 
-    <text x="882" y="258" fill="#aaaaaa">THEME</text>
-    <text x="1126" y="258" text-anchor="end" fill="#769da0">CARBON PAPER v3</text>
+    <text x="882" y="258" fill="#aaaaaa">HANDLE</text>
+    <text x="1126" y="258" text-anchor="end" fill="#769da0">0xECK · [eck]</text>
   </g>
 
   <!-- Outer Griffin 1px hairline frame -->
@@ -77,7 +77,7 @@
     <path d="M183.00 182.00C164.94 182.00 151.20 177.30 141.80 167.89C132.39 158.48 127.69 144.88 127.69 127.08C127.69 115.81 129.62 105.98 133.50 97.58C137.38 89.17 143.17 82.64 150.89 77.98C158.61 73.33 168.28 71.00 179.91 71.00C189.47 71.00 197.75 73.25 204.75 77.75C211.75 82.24 217.17 88.48 221.02 96.48C224.86 104.48 226.78 113.80 226.78 124.42L226.78 135.72L155.62 135.72C155.62 152.01 165.19 160.16 184.31 160.16C196.88 160.16 209.56 156.40 222.38 148.88L222.38 174.09C209.62 179.36 196.50 182.00 183.00 182.00ZM199.12 115.00C199.12 107.55 197.34 101.92 193.78 98.11C190.22 94.29 185.12 92.38 178.50 92.38C171.75 92.38 166.47 94.34 162.66 98.25C158.84 102.17 156.59 107.75 155.91 115.00ZM306.47 182.00C289.84 182.00 276.92 177.14 267.70 167.41C258.48 157.67 253.88 144.09 253.88 126.69C253.88 109.22 258.44 95.57 267.56 85.75C276.69 75.92 289.38 71.00 305.62 71.00C316.75 71.00 327.41 73.70 337.59 79.09L337.59 104.34C329.47 97.18 320.31 93.59 310.12 93.59C300.94 93.59 293.91 96.45 289.03 102.17C284.16 107.89 281.72 116.03 281.72 126.59C281.72 137.09 284.14 145.19 288.98 150.88C293.83 156.55 300.75 159.39 309.75 159.39C320.44 159.39 329.72 155.78 337.59 148.55L337.59 173.89C328.28 179.30 317.91 182.00 306.47 182.00ZM376.31 32.00L403.78 32.00L403.78 108.94L436.78 73.06L470.06 73.06L430.31 112.42L472.31 178.52L441.94 178.52L413.16 129.17L403.78 138.22L403.78 178.52L376.31 178.52Z" fill="#e2d9da" />
   </g>
   <line x1="154" y1="42" x2="154" y2="62" stroke="#353535" stroke-width="1" />
-  <text x="172" y="56" font-family="Hack, 'IBM Plex Mono', 'DejaVu Sans Mono', monospace" font-size="12" letter-spacing="2.2" fill="#c4c2aa">KARSTERR // EDITORIAL SYSTEMS</text>
+  <text x="172" y="56" font-family="Hack, 'IBM Plex Mono', 'DejaVu Sans Mono', monospace" font-size="12" letter-spacing="2.2" fill="#c4c2aa">0xECK // AI &amp; SYSTEMS</text>
 
   <circle cx="994" cy="52" r="3.5" fill="#5d9e78" />
   <circle cx="994" cy="52" r="7" fill="none" stroke="#5d9e78" stroke-opacity="0.45" stroke-width="1" />
