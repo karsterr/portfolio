@@ -19,7 +19,7 @@ technologies:
   - Mikroçekirdek IPC
   - Python
   - Yapay Zeka Mühendisliği
-repositoryUrl: "https://github.com/karsterr/qnx-aeb-guard"
+repositoryUrl: "https://github.com/0xeck/qnx-aeb-guard"
 demoUrl: "https://youtu.be/QZpxDdxH7ck"
 ---
 ## Slayt Taslağı Yerine Gerçek Mikroçekirdekle Başlamak
@@ -28,7 +28,7 @@ QNX Global Hackathon 2026 sürecinde en kolay yol, bir Python simülasyonu yazı
 
 Uygulama koduna geçmeden önce Linux ortamına QNX SDP 8.0 Non-Commercial araç zincirini kurdum; hem `x86_64` hem de `ARM aarch64le` hedefleri için sıfır uyarılı çapraz derlemeyi doğruladım. Aynı anda 2019 ile 2026 arasında yayımlanmış 81 hakemli makale ve standart üzerinde düzenli bir literatür taraması yürütüp 52 açık erişimli PDF'yi arşivledim. Bu eleme, sinir ağı tabanlı Otonom Acil Fren hatlarındaki dört somut arıza biçimini netleştirdi: klasik Simplex mimarisinde kalıcı kilitlenme, algılama kuyruk gecikmesi saldırıları, ıslak zemin ve aşınmış balatada model uyuşmazlığı, sessiz sayısal bit-flip hataları ve aşırı güvenli halüsinasyonlar.
 
-[QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard) mimarisini doğrudan bu dört arıza biçimi şekillendirdi. Tek bir yürütülebilir dosya yerine sistem, QNX 8.0 üzerinde kesin öncelik katmanlarına ayrılmış dört izole C99 sürecine bölündü: 100 Hz güvenlik döngüsünü `SCHED_FIFO` ile `40f` önceliğinde koşan `aeb_guard`, `25f` önceliğinde `vehicle_sim`, `SCHED_RR` ile `8r` önceliğinde `ai_perception` ve `10r` önceliğinde `watchdog_supervisor`. Süreçler senkron `MsgSend` ve `MsgReceive` mikroçekirdek IPC çağrılarıyla haberleşiyor; güvenlik çekirdeği ise iteratif QP çözücü yerine `O(1)` kapalı-form Asimetrik Gecikme-Farkındalıklı Control Barrier Function hesaplıyor.
+[QNX AEB-Guard](https://github.com/0xeck/qnx-aeb-guard) mimarisini doğrudan bu dört arıza biçimi şekillendirdi. Tek bir yürütülebilir dosya yerine sistem, QNX 8.0 üzerinde kesin öncelik katmanlarına ayrılmış dört izole C99 sürecine bölündü: 100 Hz güvenlik döngüsünü `SCHED_FIFO` ile `40f` önceliğinde koşan `aeb_guard`, `25f` önceliğinde `vehicle_sim`, `SCHED_RR` ile `8r` önceliğinde `ai_perception` ve `10r` önceliğinde `watchdog_supervisor`. Süreçler senkron `MsgSend` ve `MsgReceive` mikroçekirdek IPC çağrılarıyla haberleşiyor; güvenlik çekirdeği ise iteratif QP çözücü yerine `O(1)` kapalı-form Asimetrik Gecikme-Farkındalıklı Control Barrier Function hesaplıyor.
 
 ## İnsan ve Yapay Zeka Arasında İş Bölümü Nasıl Yürüdü?
 

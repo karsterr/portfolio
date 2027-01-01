@@ -18,7 +18,7 @@ technologies:
   - C99
   - Docker
   - MLOps
-repositoryUrl: "https://github.com/karsterr"
+repositoryUrl: "https://github.com/0xeck"
 demoUrl: "https://www.youtube.com/@eckdev"
 ---
 ## Background
@@ -31,9 +31,9 @@ My path into software started at the operating-system layer. Since 2019, GNU/Lin
 
 Across projects, I tend to rely on four recurring habits:
 
-1. **Evaluation integrity before model complexity.** A simpler model measured on a clean, deduplicated, leakage-free split is worth more than a complex model with inflated offline numbers. In my [Turkish University Sentiment NLP](https://github.com/karsterr/turkish-university-sentiment-analysis) pipeline, synthetic paraphrases stay strictly inside training while the validation and test splits contain only untouched real tweets (`90.20%` accuracy and `0.8629` macro F1 on `1,653` held-out tweets). In [aquatrade-mlops](https://github.com/karsterr/aquatrade-mlops), lag features are computed recursively from past observations and incomplete series are logged explicitly instead of silently imputed.
-2. **Deterministic code before calling an LLM.** Large language models are useful for semantic judgment, while deterministic code handles deduplication, schema validation, and hard constraints far more reliably. In [job-scout](https://github.com/karsterr/job-scout), SQLite deduplication and rule filters narrow roughly `6,300` listings per run from `61` public sources down to a small shortlist before batched Gemini Structured JSON scoring ever runs.
-3. **Isolation and atomic behavior at the system boundary.** Whether writing a zero-dependency C# `.NET 10 NativeAOT` Linux GPU utility ([nuvix](https://github.com/karsterr/nuvix)) that inspects `/sys/bus/pci` directly and updates `modprobe.d` configs with atomic POSIX renames, or engineering a 4-process C99 safety supervisor on the QNX 8.0 microkernel ([QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard)) with `0` collisions across `14/14` live fault-injection trials and `3.98 µs` median loop jitter, I prefer explicit failure boundaries over fragile wrapper scripts.
+1. **Evaluation integrity before model complexity.** A simpler model measured on a clean, deduplicated, leakage-free split is worth more than a complex model with inflated offline numbers. In my [Turkish University Sentiment NLP](https://github.com/0xeck/turkish-university-sentiment-analysis) pipeline, synthetic paraphrases stay strictly inside training while the validation and test splits contain only untouched real tweets (`90.20%` accuracy and `0.8629` macro F1 on `1,653` held-out tweets). In [aquatrade-mlops](https://github.com/0xeck/aquatrade-mlops), lag features are computed recursively from past observations and incomplete series are logged explicitly instead of silently imputed.
+2. **Deterministic code before calling an LLM.** Large language models are useful for semantic judgment, while deterministic code handles deduplication, schema validation, and hard constraints far more reliably. In [job-scout](https://github.com/0xeck/job-scout), SQLite deduplication and rule filters narrow roughly `6,300` listings per run from `61` public sources down to a small shortlist before batched Gemini Structured JSON scoring ever runs.
+3. **Isolation and atomic behavior at the system boundary.** Whether writing a zero-dependency C# `.NET 10 NativeAOT` Linux GPU utility ([nuvix](https://github.com/0xeck/nuvix)) that inspects `/sys/bus/pci` directly and updates `modprobe.d` configs with atomic POSIX renames, or engineering a 4-process C99 safety supervisor on the QNX 8.0 microkernel ([QNX AEB-Guard](https://github.com/0xeck/qnx-aeb-guard)) with `0` collisions across `14/14` live fault-injection trials and `3.98 µs` median loop jitter, I prefer explicit failure boundaries over fragile wrapper scripts.
 4. **Tests, CI, and reproducible handover.** Every public codebase I maintain ships with automated test suites (`pytest` or `xUnit`), linting in GitHub Actions CI, and documentation meant to let another engineer verify the behavior without guesswork.
 
 ## Open Source & Community

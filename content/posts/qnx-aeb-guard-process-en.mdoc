@@ -19,7 +19,7 @@ technologies:
   - Microkernel IPC
   - Python
   - AI Engineering
-repositoryUrl: "https://github.com/karsterr/qnx-aeb-guard"
+repositoryUrl: "https://github.com/0xeck/qnx-aeb-guard"
 demoUrl: "https://youtu.be/QZpxDdxH7ck"
 ---
 ## Starting with a Real Microkernel Instead of a Mockup
@@ -28,7 +28,7 @@ When I entered the QNX Global Hackathon 2026, the easiest path would have been a
 
 Before writing application code, I deployed the QNX SDP 8.0 Non-Commercial toolchain on Linux and verified clean zero-warning cross-compilation for both `x86_64` and `ARM aarch64le`. In parallel, I ran a structured literature review across 81 peer-reviewed papers and standards published between 2019 and 2026, archiving 52 open-access PDFs. That triage narrowed the project to four documented failure modes in neural Autonomous Emergency Braking pipelines: permanent latching in classical Simplex architectures, perception tail-latency attacks, wet-road and worn-pad plant-model mismatch, and silent numeric bit-flips or overconfident hallucinations.
 
-Those four failure modes dictated the architecture of [QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard). Instead of a single binary, the system splits into four isolated C99 processes with strict priority tiers on QNX 8.0: `aeb_guard` running its 100 Hz control loop as `SCHED_FIFO` at priority `40f`, `vehicle_sim` at `SCHED_FIFO` priority `25f`, `ai_perception` at `SCHED_RR` priority `8r`, and `watchdog_supervisor` at priority `10r`. They exchange state over synchronous `MsgSend` and `MsgReceive` microkernel IPC, while the safety kernel computes an `O(1)` closed-form Asymmetric Delay-Aware Control Barrier Function rather than an iterative QP solver.
+Those four failure modes dictated the architecture of [QNX AEB-Guard](https://github.com/0xeck/qnx-aeb-guard). Instead of a single binary, the system splits into four isolated C99 processes with strict priority tiers on QNX 8.0: `aeb_guard` running its 100 Hz control loop as `SCHED_FIFO` at priority `40f`, `vehicle_sim` at `SCHED_FIFO` priority `25f`, `ai_perception` at `SCHED_RR` priority `8r`, and `watchdog_supervisor` at priority `10r`. They exchange state over synchronous `MsgSend` and `MsgReceive` microkernel IPC, while the safety kernel computes an `O(1)` closed-form Asymmetric Delay-Aware Control Barrier Function rather than an iterative QP solver.
 
 ## How the Human and AI Engineering Workflow Split
 

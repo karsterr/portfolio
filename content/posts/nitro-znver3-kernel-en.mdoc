@@ -18,7 +18,7 @@ technologies:
   - RPM
   - NVIDIA akmods
   - DKMS
-repositoryUrl: "https://github.com/karsterr/nitro-kernel"
+repositoryUrl: "https://github.com/0xeck/nitro-kernel"
 ---
 ## Why a Hybrid Reproducible Pipeline
 
@@ -51,4 +51,4 @@ Getting vanilla Linux to coexist cleanly with Fedora Secure Boot and RPM Fusion 
 - `akmods` builds as an unprivileged user and cannot read `700` home directories, so external module headers must be installed under `/usr/src/kernels/` with a lightweight `kernel-devel-nitro` RPM providing `kernel-uname-r` and `kernel-devel-uname-r`.
 - Leaving `CONFIG_DEBUG_INFO_REDUCED=y` silently strips `BTF` and disables `sched_ext`.
 
-All five fixes are codified directly in the public [nitro-kernel](https://github.com/karsterr/nitro-kernel) scripts and documented step by step in my [Fedora Secure Boot and akmods guide](/en/guides/fedora-secure-boot-custom-kernel-akmods/).
+All five fixes are codified directly in the public [nitro-kernel](https://github.com/0xeck/nitro-kernel) scripts and documented step by step in my [Fedora Secure Boot and akmods guide](/en/guides/fedora-secure-boot-custom-kernel-akmods/).

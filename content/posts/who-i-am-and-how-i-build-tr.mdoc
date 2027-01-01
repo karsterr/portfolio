@@ -18,7 +18,7 @@ technologies:
   - C99
   - Docker
   - MLOps
-repositoryUrl: "https://github.com/karsterr"
+repositoryUrl: "https://github.com/0xeck"
 demoUrl: "https://www.youtube.com/@eckdev"
 ---
 ## Kısa Özgeçmiş
@@ -31,9 +31,9 @@ Yazılıma yaklaşımımı en çok şekillendiren zemin işletim sistemi katman�
 
 Projelerimde tekrar eden dört temel yaklaşım öne çıkıyor:
 
-1. **Model karmaşıklığından önce ölçüm dürüstlüğü.** Temiz, tekilleştirilmiş ve veri sızıntısız bir ayrımda ölçülmüş yalın bir model, şişirilmiş çevrimdışı skorlar üreten karmaşık kurgulardan daha değerlidir. [Türkçe Üniversite Duygu Analizi](https://github.com/karsterr/turkish-university-sentiment-analysis) hattında sentetik örnekler yalnızca eğitim setinde tutulur; doğrulama ve test setleri tamamen dokunulmamış gerçek tweetlerden oluşur (`1.653` test tweetinde `%90,20` doğruluk ve `0,8629` macro F1). [aquatrade-mlops](https://github.com/karsterr/aquatrade-mlops) projesinde gecikmeli özellikler özyinelemeli olarak geçmiş gözlemlerden üretilir ve eksik seriler sessizce doldurulmak yerine açıkça raporlanır.
-2. **LLM çağrısından önce deterministik kod.** Büyük dil modelleri anlamsal değerlendirme için güçlüdür; ancak tekrar önleme, şema doğrulama ve kesin kural elemesi deterministik kodla çok daha öngörülebilir ve düşük maliyetli yürür. [job-scout](https://github.com/karsterr/job-scout) hattında `61` açık kaynaktan gelen koşu başına yaklaşık `6.300` ilan, Gemini Structured JSON puanlamasına gitmeden önce SQLite tekilleştirme ve Python kural filtreleriyle daraltılır.
-3. **Sistem sınırında izolasyon ve atomik yazım.** İster `/sys/bus/pci` ağaçlarını doğrudan okuyup `modprobe.d` dosyalarını atomik POSIX `rename` ile güncelleyen bağımlılıksız `.NET 10 NativeAOT` Linux GPU aracı ([nuvix](https://github.com/karsterr/nuvix)) olsun, ister QNX 8.0 mikroçekirdeği üzerinde 4 izole C99 süreciyle çalışan ve `14/14` canlı hata enjeksiyonunda `0` çarpışma ile `3,98 µs` medyan döngü sapması veren [QNX AEB-Guard](https://github.com/karsterr/qnx-aeb-guard) güvenlik çekirdeği olsun; kırılgan sarmalayıcı betikler yerine açık hata sınırlarını tercih ederim.
+1. **Model karmaşıklığından önce ölçüm dürüstlüğü.** Temiz, tekilleştirilmiş ve veri sızıntısız bir ayrımda ölçülmüş yalın bir model, şişirilmiş çevrimdışı skorlar üreten karmaşık kurgulardan daha değerlidir. [Türkçe Üniversite Duygu Analizi](https://github.com/0xeck/turkish-university-sentiment-analysis) hattında sentetik örnekler yalnızca eğitim setinde tutulur; doğrulama ve test setleri tamamen dokunulmamış gerçek tweetlerden oluşur (`1.653` test tweetinde `%90,20` doğruluk ve `0,8629` macro F1). [aquatrade-mlops](https://github.com/0xeck/aquatrade-mlops) projesinde gecikmeli özellikler özyinelemeli olarak geçmiş gözlemlerden üretilir ve eksik seriler sessizce doldurulmak yerine açıkça raporlanır.
+2. **LLM çağrısından önce deterministik kod.** Büyük dil modelleri anlamsal değerlendirme için güçlüdür; ancak tekrar önleme, şema doğrulama ve kesin kural elemesi deterministik kodla çok daha öngörülebilir ve düşük maliyetli yürür. [job-scout](https://github.com/0xeck/job-scout) hattında `61` açık kaynaktan gelen koşu başına yaklaşık `6.300` ilan, Gemini Structured JSON puanlamasına gitmeden önce SQLite tekilleştirme ve Python kural filtreleriyle daraltılır.
+3. **Sistem sınırında izolasyon ve atomik yazım.** İster `/sys/bus/pci` ağaçlarını doğrudan okuyup `modprobe.d` dosyalarını atomik POSIX `rename` ile güncelleyen bağımlılıksız `.NET 10 NativeAOT` Linux GPU aracı ([nuvix](https://github.com/0xeck/nuvix)) olsun, ister QNX 8.0 mikroçekirdeği üzerinde 4 izole C99 süreciyle çalışan ve `14/14` canlı hata enjeksiyonunda `0` çarpışma ile `3,98 µs` medyan döngü sapması veren [QNX AEB-Guard](https://github.com/0xeck/qnx-aeb-guard) güvenlik çekirdeği olsun; kırılgan sarmalayıcı betikler yerine açık hata sınırlarını tercih ederim.
 4. **Otomatik test, CI ve devredilebilir dokümantasyon.** Yayınladığım her depo `pytest` veya `xUnit` test setleri, GitHub Actions CI kontrolleri ve başka bir geliştiricinin sistemi tahmin yürütmeden doğrulayabileceği açık dokümantasyonla birlikte gelir.
 
 ## Açık Kaynak ve Topluluk
